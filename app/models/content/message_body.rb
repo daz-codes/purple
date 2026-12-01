@@ -15,7 +15,8 @@ module Content
   #    markup says nothing about where the red flags are.
   # 3c. Checks that hidden text is a whole sentence of its own, so clicking a sentence the player can see
   #    never finds it.
-  # 3d. Marks each invisible character inside a word, so View raw can draw it.
+  # 3d. Marks each invisible character inside a word, so View raw can draw it. The word must be in a
+  #    sentence, or it couldn't be found as a trick (Message::Trick) or flagged.
   # 4. Rejects invisible, unusual and non-Latin characters, apart from the tricks in Disguise: one that
   #    splits a word, and lookalike letters in a link's address. A lookalike address is stored in
   #    Punycode, which gives it away. MissionImport only allows either in a phish, with a red flag.
@@ -54,6 +55,7 @@ module Content
       mark_invisible_characters(fragment)
       wrap_sentences(fragment)
       check_hidden_text_stands_alone!(fragment)
+      check_split_words_are_in_sentences!(fragment)
       @element_ids = anchors + @links.map(&:key)
       @html = sanitize(fragment.to_html)
     end
@@ -94,6 +96,14 @@ module Content
           next if sentence["data-anchor"].to_s.match?(Message::Paragraph::SENTENCE_ANCHOR) && sentence.text.strip == span.text.strip
 
           raise Invalid, "hidden text must be a sentence of its own, not part of one the player can see (\"#{span.text.strip}\")"
+        end
+      end
+
+      def check_split_words_are_in_sentences!(fragment)
+        fragment.css("span.#{Message::Trick::MARKER}").each do |marker|
+          next if marker.ancestors("span.sentence").any?
+
+          raise Invalid, "a split word (U+200B) must be in a paragraph, or a list item or quote with no other blocks inside it"
         end
       end
 

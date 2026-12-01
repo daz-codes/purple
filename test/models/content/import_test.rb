@@ -338,6 +338,22 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert_import_error "only a phish can hide or disguise something"
   end
 
+  test "two split words can't share a red flag, even if each has its own too" do
+    fake = @mission["messages"].last
+    flag = { "points" => 5, "label" => "Disguised", "explanation" => "It isn't what it looks like." }
+    fake["body_html"] += "<p>Con\u200Bfirm your pass\u200Bword.</p>"
+    own = [ flag.merge("key" => "first", "quote" => "Con\u200Bfirm"), flag.merge("key" => "second", "quote" => "pass\u200Bword") ]
+    both = flag.merge("key" => "both", "quote" => "Con\u200Bfirm your pass\u200Bword")
+    authored = fake["red_flags"]
+
+    fake["red_flags"] = authored + [ both ]
+    assert_import_error 'red flag "both" covers "Confirm" and "password"; each needs a red flag of its own'
+    fake["red_flags"] = authored + own + [ both ]
+    assert_import_error "each needs a red flag of its own"
+    fake["red_flags"] = authored + own
+    import!
+  end
+
   test "a name can only be drawn backwards to hide malware's ending, and is fiction however it's read" do
     attachment = { "name" => "invoice\u202Efdp.exe", "type" => "application/x-msdownload", "size" => "90 KB", "outcome" => "malware" }
     { { "outcome" => "harmless" } => "only be drawn backwards",

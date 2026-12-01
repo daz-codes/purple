@@ -466,8 +466,8 @@ module Content
         message.red_flags.where.not(id: flags.map(&:id)).destroy_all
       end
 
-      # Hidden text and disguises have no honest use in the game, so they're only in a phish, where each is
-      # always a red flag.
+      # Hidden text and disguises have no honest use in the game, so they're only in a phish, where each has
+      # a red flag of its own: finding one mustn't count as finding another.
       def check_tricks(node, message)
         message.links.reset
         tricks = message.tricks
@@ -479,6 +479,14 @@ module Content
 
           how = trick.from ? "that quotes it#{", invisible characters included" unless trick.hidden_text?}" : "on #{trick.anchor}"
           node.error!("anything hidden or disguised needs a red flag #{how} (\"#{trick.text}\")")
+        end
+
+        red_flags.each do |red_flag|
+          shared = tricks.select { |trick| trick.flagged_by?(red_flag) }
+          next unless shared.many?
+
+          node.error!("red flag \"#{red_flag.key}\" covers #{shared.map { |trick| "\"#{trick.text}\"" }.to_sentence}; " \
+                      "each needs a red flag of its own")
         end
       end
 

@@ -238,9 +238,10 @@ The importer enforces these rules:
   must be plain text, a whole sentence of its own with a space after it, and quoted by a red flag.
   Players find it with **Select all** or **View raw**, which are free and on every message.
 - **So is anything disguised.** These are the only unusual characters allowed. Each needs its own red
-  flag, and like hidden text, they're only for phishes:
-  - `&#8203;` in `body_html` splits a word (`pass&#8203;word`), with a letter on each side. The red flag
-    quotes the whole word as `"pass\u200Bword"`, in double quotes. **View raw** shows it.
+  flag, which can't cover another one, and like hidden text, they're only for phishes:
+  - `&#8203;` in `body_html` splits a word (`pass&#8203;word`), with a letter on each side. It must be in a
+    paragraph, or a list item or quote with no other blocks inside it. The red flag quotes the whole
+    word as `"pass\u200Bword"`, in double quotes. **View raw** shows it.
   - Lookalike letters (`Content::Disguise::LOOKALIKES`) in a link's host, mixed with Latin ones and shown
     in its text. Use entities in `body_html` (`l&#1072;rkhill.example`) and escapes in the link's `match`
     (`"l\u0430rkhill.example"`). It's stored in Punycode (`xn--…`), which hovering and **View raw** show.
@@ -249,9 +250,10 @@ The importer enforces these rules:
     `"invoice\u202Efdp.exe"` looks like `invoiceexe.pdf`. Every attachment's **File details** shows its
     real ending. The red flag's anchor is the attachment.
 
-  Any other invisible character, unusual space or non-Latin letter is an error, and names are also checked
-  with any disguise off. Write these characters as escapes or entities, never as themselves, so a
-  reviewer can see them.
+  Any other invisible character, unusual space or non-Latin letter is an error. So is a Latin letter that
+  can't be read as a plain one: accents are fine, and others must be in `Content::Disguise::LATIN_LETTERS`.
+  Names are also checked with any disguise off. Write disguises as escapes or entities, never as
+  themselves, so a reviewer can see them.
 - **The AI assistant** is made up, and its answers are authored. Give every message in a mission a
   `summary:`, or none. `suggestion:` is what it suggests doing. Every genuine message that expects a reply
   or an action needs one, so a suggestion never gives a phish away, and judging messages by their

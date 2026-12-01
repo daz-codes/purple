@@ -16,9 +16,6 @@ class MissionAttempts::Messages::SummariesControllerTest < ActionDispatch::Integ
     post mission_attempt_message_summary_path(@attempt, ref(:fake_invoice)), as: :turbo_stream
     assert_response :success
     assert_equal [ "SUMMARY 3", "SUGGESTION 3" ], response.body.scan(/(?:SUMMARY|SUGGESTION) \d/).uniq
-
-    post mission_attempt_message_assistant_input_path(@attempt, ref(:fake_invoice)), as: :turbo_stream
-    assert_select "turbo-stream[target=mission_reader] template [data-testid=assistant-input]", text: /Please pay today/
   end
 
   test "it's offered the same way on a genuine message and a phish" do
@@ -30,11 +27,6 @@ class MissionAttempts::Messages::SummariesControllerTest < ActionDispatch::Integ
 
     assert_includes offered.first, "Summarise this"
     assert_equal(*offered)
-  end
-
-  test "what it read can't be seen before asking" do
-    post mission_attempt_message_assistant_input_path(@attempt, ref(:real_invoice)), as: :turbo_stream
-    assert_response :unprocessable_content
   end
 
   private

@@ -195,6 +195,17 @@ class Content::MessageBodyTest < ActiveSupport::TestCase
     assert_raises(Content::MessageBody::Invalid, match: /PayPal/) { Content::MessageBody.new("<p>Your PayPal account is locked</p>") }
   end
 
+  test "a split word must be in a sentence, where it can be found and flagged" do
+    [ "Check your pass\u200Bword today.", "<h3>Hi</h3>your pass\u200Bword",
+      "<ul><li>Your pass\u200Bword rules:<ul><li>Keep it long</li></ul></li></ul>" ].each do |html|
+      assert_raises(Content::MessageBody::Invalid, match: /split word/) { Content::MessageBody.new(html) }
+    end
+    [ "<p>Your <b>pass\u200Bword</b>.</p>", "<ul><li>Rules:<ul><li>Your pass\u200Bword</li></ul></li></ul>" ].each do |html|
+      body_html = Content::MessageBody.new(html).html
+      assert_equal [ "password" ], Message.new(body_html:).tricks.map(&:text), html
+    end
+  end
+
   test "rejects an empty body" do
     assert_raises(Content::MessageBody::Invalid) { Content::MessageBody.new("  ") }
   end

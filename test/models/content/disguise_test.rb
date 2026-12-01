@@ -3,7 +3,7 @@ require "test_helper"
 class Content::DisguiseTest < ActiveSupport::TestCase
   test "finds invisible, unusual and non-Latin characters" do
     %w[ 200B 200C 200D 2060 FEFF 00AD 202A 202E 2066 2069 061C 180E E0041 E0001 FE00 E0100 180B 034F 115F 3164 FFA0
-        00A0 2003 202F 3000 2028 2029 0000 0007 007F 0085 0430 03BF 0531 13A0 1D44E E000 ].each do |code|
+        2800 FE0F 0251 0131 028F 00A0 2003 202F 3000 2028 2029 0000 0007 007F 0085 0430 03BF 0531 13A0 1D44E E000 ].each do |code|
       assert_equal [ format("U+%04X", code.hex) ], Content::Disguise.unexpected_in("a#{[ code.hex ].pack("U")}b"), code
     end
   end
@@ -11,11 +11,13 @@ class Content::DisguiseTest < ActiveSupport::TestCase
   test "leaves ordinary writing alone: accents, punctuation, symbols and emoji, joined ones too" do
     text = "Caf\u00E9, na\u00EFve: \u201Cyes\u201D \u2026 \u00A3860.40 \u2192 5 \u00D7 3 \u2013 ok\r\n\t" \
       "\u{1F512} \u2615 \u26A0\uFE0F \u{1F44B}\u{1F3FD} \u{1F469}\u200D\u{1F4BB} \u{1F469}\u{1F3FD}\u200D\u{1F4BB} " \
-      "\u2764\uFE0F\u200D\u{1F525}"
+      "\u2764\uFE0F\u200D\u{1F525} 1\uFE0F\u20E3 \u0141\u00F3d\u017A S\u00F8ren \u00C6gir stra\u00DFe"
 
     assert_empty Content::Disguise.unexpected_in(text)
     assert_equal [ "U+200D" ], Content::Disguise.unexpected_in("\u{1F469}\u200Dword")
     assert_equal [ "U+200D" ], Content::Disguise.unexpected_in("12\u200D34")
+    assert_equal [ "U+FE0F" ], Content::Disguise.unexpected_in("1\uFE0F2")
+    assert_equal [ "U+FE0F" ], Content::Disguise.unexpected_in("\u2764\uFE0F\uFE0F")
   end
 
   test "only allows what it's asked to" do
@@ -31,6 +33,8 @@ class Content::DisguiseTest < ActiveSupport::TestCase
     [ "real\u200Bbank.com", "re\u0430lbank.com", "realbank.c\u043Em" ].each do |name|
       assert_includes Content::ReservedNames.unreserved_names_in("Go to #{name} now"), "realbank.com", name.dump
     end
+    assert_includes Content::ReservedNames.unreserved_names_in("Go to www.\u0142loyds.com now"), "www.lloyds.com"
+    assert_includes Content::ReservedNames.unreserved_names_in("Pay\u2800Pal"), "PayPal"
     assert_empty Content::ReservedNames.unreserved_names_in("Go to l\u0430rkhill.example now")
   end
 
