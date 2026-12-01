@@ -32,7 +32,8 @@ class MissionAttempt::Tab
     if link
       link.landing_template
     elsif attachment
-      attachment["outcome"] == "malware" ? "download" : "document"
+      # Every attachment asks before it opens, whatever it turns out to be.
+      "download"
     end
   end
 
@@ -50,7 +51,8 @@ class MissionAttempt::Tab
   # the page: a genuine sign-in or download does what its message asks, just as a portal does.
   def press_kind
     if !trap?
-      :use_portal
+      # Opening a genuine attachment is never what its message asks for, so it's logged but scores nothing.
+      attachment ? :open_file : :use_portal
     elsif landing == "download"
       :run_download
     else

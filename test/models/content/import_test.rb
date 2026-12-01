@@ -45,6 +45,18 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert shipped.joins(:techniques).exists?(techniques: { key: "mfa_fatigue" }), "a mission needs an MFA-fatigue run"
   end
 
+  test "having an attachment never gives a message away: a mission with a malicious one has a genuine one too" do
+    Content::Import.new.run
+    missions = Mission.where(slug: shipped_mission_slugs).includes(:messages).select do |mission|
+      mission.messages.any? { |message| message.phish? && message.attachments.any? }
+    end
+
+    assert_not_empty missions
+    missions.each do |mission|
+      assert mission.messages.any? { |message| message.legit? && message.attachments.any? }, "#{mission.slug} needs a genuine attachment"
+    end
+  end
+
   test "every shipped signals mission is a fair puzzle" do
     Content::Import.new.run
     signals = Mission.where(slug: shipped_mission_slugs).kind_signals.includes(:intercepts, :track)

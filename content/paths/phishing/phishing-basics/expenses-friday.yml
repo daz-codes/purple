@@ -81,6 +81,8 @@ messages:
     from_address: "expenses@larkhill.example"
     to_address: "all-staff@larkhill.example"
     subject: "New mileage rate from next month"
+    attachments:
+      - { name: "Mileage_Rates.pdf", type: "application/pdf", size: "64 KB", outcome: harmless }
     body_html: |
       <p>From next month, the mileage rate for using your own car goes up to 48p a mile.</p>
       <p>No action needed: the portal will use the new rate automatically.</p>

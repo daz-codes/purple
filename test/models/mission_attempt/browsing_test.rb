@@ -32,10 +32,31 @@ class MissionAttempt::BrowsingTest < ActiveSupport::TestCase
     assert_raises(MissionAttempt::Rejected, match: /already dealt with/) { @attempt.visit(links(:fake_invoice_link)) }
   end
 
-  test "attachments open in a tab" do
-    @attempt.open_attachment(messages(:real_invoice), "a1")
+  test "every attachment asks before it opens, and opening it closes it, genuine or not" do
+    @attempt.archive(messages(:newsletter))
 
-    assert_equal "document", @attempt.current_tab.landing
+    { real_invoice: "open_file", fake_invoice: "run_download" }.each do |message, kind|
+      @attempt.open_attachment(messages(message), "a1")
+      assert_equal [ "download", "Open file" ], [ @attempt.current_tab.landing, @attempt.current_tab.button ]
+
+      @attempt.run_download
+      assert_equal kind, @attempt.actions.last.kind
+      assert_nil @attempt.current_tab
+    end
+  end
+
+  test "opening a genuine attachment isn't doing what its message asked, and scores nothing" do
+    before = @attempt.scorecard.message_result_for("real_invoice").points
+    @attempt.open_attachment(messages(:real_invoice), "a1")
+    @attempt.run_download
+
+    result = @attempt.scorecard.message_result_for("real_invoice")
+    assert_not result.done?
+    assert_not result.compromised?
+    assert_equal before, result.points
+  end
+
+  test "only a message's own attachments open" do
     assert_raises(MissionAttempt::Rejected, match: /attachment isn't there/) { @attempt.open_attachment(messages(:real_invoice), "a9") }
   end
 

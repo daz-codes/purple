@@ -235,6 +235,8 @@ messages:
     from_address: "social@larkhill.example"
     to_address: "you@larkhill.example"
     subject: "Welcome drinks on Friday"
+    attachments:
+      - { name: "Welcome_Drinks_Poster.pdf", type: "application/pdf", size: "184 KB", outcome: harmless }
     body_html: |
       <p>We're having welcome drinks for this month's new starters on Friday at 5pm in the atrium.</p>
       <p>Details are on the <a href="https://intranet.larkhill.example/events/welcome-drinks">events page</a>. See you there!</p>

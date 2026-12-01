@@ -8,7 +8,7 @@ module MissionAttempt::Browsing
   # Pressing a page's button. What happens next depends only on what the page looks like, never on
   # whether it was genuine: opening a file closes its prompt (nothing else visible happens), and any
   # other page stays open, showing a plain confirmation.
-  TAB_SUBMITTERS = %w[ submit_credentials run_download use_portal ].freeze
+  TAB_SUBMITTERS = %w[ submit_credentials run_download use_portal open_file ].freeze
 
   def visit(link)
     acting_on(link.message) { open_tab :click_link, link.message, "link" => link.key }

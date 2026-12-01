@@ -44,11 +44,11 @@ class MissionAttempt::TabTest < ActiveSupport::TestCase
     assert MissionAttempt::Tab.new(message: messages(:real_invoice), source: { "link" => "l1" }, submitted: true).submitted?
   end
 
-  test "attachments preview documents and prompt before running programs" do
+  test "every attachment prompts before it opens, whether it's a document or a program" do
     document = MissionAttempt::Tab.new(message: messages(:real_invoice), source: { "attachment" => "a1" })
     program = MissionAttempt::Tab.new(message: messages(:fake_invoice), source: { "attachment" => "a1" })
 
-    assert_equal [ "document", "Invoice_4471.pdf", nil ], [ document.landing, document.file_name, document.address ]
+    assert_equal [ "download", "Invoice_4471.pdf", nil ], [ document.landing, document.file_name, document.address ]
     assert_equal [ "download", "Remittance_4471.pdf.exe" ], [ program.landing, program.file_name ]
   end
 

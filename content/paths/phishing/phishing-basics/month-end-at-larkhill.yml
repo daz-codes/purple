@@ -103,6 +103,8 @@ messages:
     from_address: "hr@larkhill.example"
     to_address: "you@larkhill.example"
     subject: "Action needed: sign the updated policy"
+    attachments:
+      - { name: "Hybrid_Working_Policy.pdf", type: "application/pdf", size: "142 KB", outcome: harmless }
     body_html: |
       <p>Please sign the updated hybrid working policy by end of day.</p>
       <p><a href="https://hr.larkhill.example/sign/2291">Open policy</a></p>

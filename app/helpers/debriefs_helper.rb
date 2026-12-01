@@ -209,7 +209,8 @@ module DebriefsHelper
         "Don't sign in from a link in a message. Go to the site you already know, by bookmark or by typing its address, " \
           "and check the address bar before you type a password. A padlock only means the connection is encrypted, not that the site is genuine."
       when "download"
-        "Don't open files you weren't expecting, and read the whole file name: one that ends in .exe is a program, whatever it says before that."
+        "Don't open files you weren't expecting, and read the whole file name: one that ends in .exe is a program, whatever it says before that, " \
+          "and one that ends in .docm is a document that can run code."
       end
     end
     if result.gave_in?
@@ -253,10 +254,11 @@ module DebriefsHelper
       when "expand_headers" then [ "Checked the full headers of #{subject}", :neutral ]
       when "verify_sender" then [ "Called the sender of #{subject} back (+#{action.penalty_seconds} s)", :neutral ]
       when "click_link" then [ "Clicked the link to #{tab_label(tab)} in #{subject}", tab&.trap? ? :warn : :neutral ]
-      when "open_attachment" then [ "Opened the attachment #{tab_label(tab)} from #{subject}", tab&.trap? ? :warn : :neutral ]
+      when "open_attachment" then [ "Clicked the attachment #{tab_label(tab)} from #{subject}", tab&.trap? ? :warn : :neutral ]
       when "close_landing" then [ "Closed #{tab_label(tab)}", tab&.trap? ? :good : :neutral ]
       when "submit_credentials" then [ "#{tab&.landing == "portal" ? "Pressed “#{tab.button}”" : "Entered a password"} on #{tab_label(tab)}: compromised", :bad ]
       when "run_download" then [ "Ran #{tab_label(tab)}: compromised", :bad ]
+      when "open_file" then [ "Opened #{tab_label(tab)}", :neutral ]
       when "use_portal" then [ "Pressed “#{tab&.button || "the button"}” on #{tab_label(tab)}", :good ]
       when "flag_element"
         part = result ? flag_label(result.message, MissionAttempt::Flag.from_result(action.result)) : "part of it"
@@ -448,7 +450,7 @@ module DebriefsHelper
         "You opened the fake sign-in page at #{tab.host}, but closed it without signing in. A close call: " \
           "spot it before you click next time, because some pages can do harm just by being visited."
       elsif tab.attachment
-        "You tried to open #{tab.file_name}, but cancelled when asked to run it. A close call: the .exe at the end was the giveaway."
+        "You tried to open #{tab.file_name}, but cancelled when asked to run it. A close call: check the end of a file's name before you open it."
       else
         "You started downloading #{tab.file_name} from #{tab.host}, but cancelled it. A close call."
       end

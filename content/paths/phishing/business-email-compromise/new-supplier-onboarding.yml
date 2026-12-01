@@ -74,6 +74,8 @@ messages:
     from_address: "facilities@larkhill.example"
     to_address: "all-staff@larkhill.example"
     subject: "New cleaners start Monday"
+    attachments:
+      - { name: "Cleaning_Schedule.pdf", type: "application/pdf", size: "58 KB", outcome: harmless }
     body_html: |
       <p>Brightwell Services start cleaning the office from Monday, every weekday evening after 6pm.</p>
       <p>Please clear your desk before you go home.</p>
