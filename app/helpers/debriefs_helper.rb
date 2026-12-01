@@ -200,8 +200,11 @@ module DebriefsHelper
   # The habit to take away, if the player was caught out or came close.
   def debrief_lessons(result)
     tabs = result.compromises + result.near_misses
-    lessons = tabs.map(&:landing).uniq.filter_map do |landing|
-      case landing
+    lessons = tabs.map { |tab| tab.landing == "sign_in" && tab.attachment ? "sign_in_file" : tab.landing }.uniq.filter_map do |page|
+      case page
+      when "sign_in_file"
+        "Don't open files you weren't expecting. If one asks you to sign in, close it and report it: a file has no address bar " \
+          "to check, so you can't tell where your password would go."
       when "portal"
         "Don't act on a page you reached from a link in a message. Go to the site you already know, by bookmark or by typing " \
           "its address. A page that looks right proves nothing: anyone can copy one."
@@ -231,6 +234,53 @@ module DebriefsHelper
     end
     lessons << "When a request is unexpected, check with the sender on a number you already hold before acting on it." if result.reported? && !result.phish?
     lessons
+  end
+
+  HIDING_PLACES = {
+    "style-a" => "in the same colour as the background",
+    "style-b" => "in text too small to read",
+    "style-c" => "in a comment that's never shown"
+  }.freeze
+
+  # Everything in the message that wasn't what it looked like, one entry each: what it was, then credit
+  # for flagging it, or how to see it next time.
+  def debrief_tricks(result)
+    result.message.tricks.map do |trick|
+      what, how_to_see = trick_explanation(trick)
+      outcome = if result.found_flags.none? { |red_flag| trick.flagged_by?(red_flag) } then how_to_see
+      elsif trick.kind != "reversed_name" && result.actions.any?(&:view_raw?) then "You looked closer and flagged it: well spotted."
+      else "You flagged it: well spotted."
+      end
+      "#{what} #{outcome} Honest senders have no reason to hide or disguise anything."
+    end
+  end
+
+  # How hidden instructions hijacked the assistant's summary (prompt injection), if they did, and whether
+  # the player looked at what it had read.
+  def debrief_assistant(result)
+    message = result.message
+    return unless message.hijacks_summary?
+
+    hidden = message.tricks.select(&:hidden_text?).map { |trick| "“#{trick.text}”" }.to_sentence
+    lesson = "This is called prompt injection: an assistant can't always tell what it's reading from what it's been told to do."
+    advice = if result.actions.any?(&:show_assistant_input?)
+      "You looked at what it had read, which is how to catch it."
+    else
+      "“Show what I read” gives it away. Read a message yourself before acting on a summary of it."
+    end
+    "Hidden text in this message, #{hidden}, hijacked the assistant, so its summary said what the attacker wanted: " \
+      "“#{message.suggestion}” #{lesson} #{advice}"
+  end
+
+  # The Workshop target that best teaches how to build a phish like this one: the one whose cards share
+  # the most of its techniques, or on a tie, the one for this mission.
+  def debrief_workshop_target(message)
+    @workshop_targets ||= Target.published.in_order.includes(options: :technique).to_a
+    used = message.techniques.map(&:key)
+    shared = ->(target) { (target.options.map { |option| option.technique.key } & used).size }
+
+    best = @workshop_targets.max_by { |target| [ shared.(target), target.mission_id == message.mission_id ? 1 : 0, -target.position ] }
+    best if best && shared.(best).positive?
   end
 
   # How the player checked this message, and what that was worth, one sentence each. Credit is for the
@@ -282,6 +332,10 @@ module DebriefsHelper
     description, tone =
       case action.kind
       when "open_message" then [ "Opened #{subject}", :neutral ]
+      when "ask_assistant" then [ "Asked the assistant to summarise #{subject}", :neutral ]
+      when "show_assistant_input" then [ "Looked at what the assistant read in #{subject}", :neutral ]
+      when "view_raw" then [ "Looked at the source of #{subject}", :neutral ]
+      when "close_raw" then [ "Closed the source of #{subject}", :neutral ]
       when "expand_headers" then [ "Checked the full headers of #{subject}", :neutral ]
       when "verify_sender" then [ "Checked #{subject} using contact details you already had#{check_cost(action)}", :good ]
       when "call_back" then [ "Used the contact details in #{subject}#{check_cost(action)}", :warn ]
@@ -480,13 +534,16 @@ module DebriefsHelper
       elsif tab.landing == "viewer"
         "You entered a password to see “#{tab.page["document"]}” at #{tab.host}. It just said “submitted”, but the document was " \
           "only bait. In a real attack Red now has your password."
+      elsif tab.landing == "sign_in" && tab.attachment
+        "You opened #{shown_file_name(tab.file_name)} and entered a password on the fake sign-in page inside it. It just said " \
+          "“submitted”, but in a real attack Red now has everything you put into it, and could sign in as you."
       elsif tab.landing == "sign_in"
         "You entered a password on the fake sign-in page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
           "has your password: they could read your email and send phish to your colleagues from your account."
       elsif tab.attachment
-        "You opened #{tab.file_name}. Nothing seemed to happen, but it wasn't a document: it was a program in disguise, and it started encrypting your files."
+        "You opened #{shown_file_name(tab.file_name)}. Nothing seemed to happen, but it wasn't a document: it was a program in disguise, and it started encrypting your files."
       else
-        "You ran #{tab.file_name}, downloaded from #{tab.host}. Nothing seemed to happen, but it was malware, and it started encrypting your files."
+        "You ran #{shown_file_name(tab.file_name)}, downloaded from #{tab.host}. Nothing seemed to happen, but it was malware, and it started encrypting your files."
       end
     end
 
@@ -494,13 +551,32 @@ module DebriefsHelper
       if tab.landing.in?(Link::ACTION_TEMPLATES - %w[ sign_in download ])
         "You opened the fake page at #{tab.host}, but closed it without pressing anything. A close call: " \
           "check where a link goes before you click it."
+      elsif tab.landing == "sign_in" && tab.attachment
+        "You opened #{shown_file_name(tab.file_name)}, but closed the fake sign-in page inside it without signing in. A close call: " \
+          "a file that asks you to sign in is a warning sign."
       elsif tab.landing == "sign_in"
         "You opened the fake sign-in page at #{tab.host}, but closed it without signing in. A close call: " \
           "spot it before you click next time, because some pages can do harm just by being visited."
       elsif tab.attachment
-        "You tried to open #{tab.file_name}, but cancelled when asked to run it. A close call: check the end of a file's name before you open it."
+        "You tried to open #{shown_file_name(tab.file_name)}, but cancelled when asked to run it. A close call: check the end of a file's name before you open it."
       else
-        "You started downloading #{tab.file_name} from #{tab.host}, but cancelled it. A close call."
+        "You started downloading #{shown_file_name(tab.file_name)} from #{tab.host}, but cancelled it. A close call."
+      end
+    end
+
+    # What a trick was, and how to see one like it.
+    def trick_explanation(trick)
+      case trick.kind
+      when "split_word"
+        [ "“#{trick.text}” had invisible characters inside it, which can hide a word from filters.", "View raw shows them." ]
+      when "lookalike_link"
+        [ "“#{trick.text}” had letters from another alphabet that look the same. The link really goes to #{trick.real}.",
+          "View raw shows a link's real address, and so does pointing at it in an email." ]
+      when "reversed_name"
+        [ "“#{trick.text}” was really a #{trick.real} file: a hidden character drew part of its name backwards.",
+          "File details show a file's real ending." ]
+      else
+        [ "“#{trick.text}” was hidden #{HIDING_PLACES.fetch(trick.kind)}.", "View raw shows everything in a message." ]
       end
     end
 
@@ -510,7 +586,7 @@ module DebriefsHelper
 
     def tab_label(tab)
       return "a page" unless tab
-      tab.attachment ? tab.file_name : (tab.host || "a page")
+      tab.attachment ? shown_file_name(tab.file_name) : (tab.host || "a page")
     end
 
   # --- Signals missions ---------------------------------------------------------------

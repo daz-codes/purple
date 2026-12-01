@@ -52,6 +52,12 @@
             <p class="text-sm"><%= workshop_giveaway(result, technique) %></p>
             <p class="text-sm text-ink-muted"><span class="font-semibold">Blue's defence:</span> <%= technique.defence_tip %></p>
           <% end %>
+          <% if result["beaten_by"].present? %>
+            <p class="text-sm" data-testid="beaten-by">
+              <span class="font-semibold"><%= result["outcome"] == "fooled" ? "What would have stopped it:" : "What beats “#{result["beaten_card"]}”:" %></span>
+              <%= result["beaten_by"] %>.
+            </p>
+          <% end %>
         </li>
       <% end %>
     </ol>
@@ -76,9 +82,23 @@
                   class: "font-mono text-xs text-ink-muted underline" %>
           <% end %>
           <span class="block text-ink-muted"><%= option.technique.defence_tip %></span>
+          <% if option.beaten_by.present? %><span class="block"><span class="font-semibold">Beaten by:</span> <%= option.beaten_by %>.</span><% end %>
         </li>
       <% end %>
     </ul>
+
+    <div class="mt-6 rounded-xl border border-blue-team/60 bg-blue-team-soft p-4" data-testid="practice">
+      <h3 class="font-bold">Your attack, from the other side</h3>
+      <% if campaign.practice_open? %>
+        <p class="mt-1 text-sm">Play Blue with your own email in the inbox. It's practice, so there's no XP.</p>
+        <div class="mt-3"><%= button_to "Play against your email", red_campaign_practice_rounds_path(campaign), class: "btn-blue" %></div>
+      <% else %>
+        <p class="mt-1 text-sm">
+          Finish <%= link_to target.mission.title, target.mission, class: "underline" %> to play Blue against your own email.
+          The practice round uses its genuine emails, so it would give some of them away.
+        </p>
+      <% end %>
+    </div>
 
     <div class="mt-6 flex flex-wrap gap-3">
       <%= button_to "Try another campaign", target_campaigns_path(target), class: "btn-red" %>

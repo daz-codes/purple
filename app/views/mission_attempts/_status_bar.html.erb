@@ -2,7 +2,7 @@
 <header id="mission_status" class="card p-4 flex flex-wrap items-center justify-between gap-4">
   <div class="min-w-0">
     <p class="text-xs font-semibold uppercase tracking-widest text-blue-team">
-      On mission<% if attempt.relaxed? %> · <span class="text-purple-team">Relaxed mode</span><% end %>
+      <%= attempt.practice? ? "Practice round: no XP" : "On mission" %><% if attempt.relaxed? %> · <span class="text-purple-team">Relaxed mode</span><% end %>
     </p>
     <h1 class="text-lg font-bold truncate"><%= attempt.mission.title %></h1>
   </div>

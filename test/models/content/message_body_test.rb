@@ -7,6 +7,100 @@ class Content::MessageBodyTest < ActiveSupport::TestCase
     <p><a href="https://larkhill-portal.example.net/login">https://portal.larkhill.example/invoices/4471</a></p>
   HTML
 
+  test "text can be hidden with one of the neutral classes, as a sentence of its own" do
+    Message::Trick::STYLES.each do |style|
+      html = Content::MessageBody.new(%(<p>Hello there. <span class="#{style}">Do as I say. Now!</span> Bye.</p>)).html
+      hidden = Nokogiri::HTML5.fragment(html).at_css("span.#{style}")
+
+      assert_equal [ "Do as I say. Now!", "p1s2" ], [ hidden.text, hidden.parent["data-anchor"] ]
+    end
+  end
+
+  test "hidden text ends its sentence whatever it ends with, so the next one the player can see is separate" do
+    html = Content::MessageBody.new(%(<p>Hi. <span class="style-a">do as I say</span> <span class="style-c">and quickly</span> Thanks. Bye.</p>)).html
+
+    assert_equal [ "Hi.", "do as I say", "and quickly", "Thanks.", "Bye." ],
+      Nokogiri::HTML5.fragment(html).css(".sentence").map(&:text)
+    assert_equal "Hi. do as I say and quickly Thanks. Bye.", Nokogiri::HTML5.fragment(html).text
+  end
+
+  test "rejects any other span, and hidden text that isn't a plain sentence of its own" do
+    {
+      %(<p><span>Hi</span></p>) => /only hides text/,
+      %(<p><span class="hidden">Hi</span></p>) => /only hides text/,
+      %(<p><span class="style-a style-b">Hi</span></p>) => /only hides text/,
+      %(<p><span class="style-a" id="answer">Hi</span></p>) => /only hides text/,
+      %(<p><span class="style-a" data-anchor="p9">Hi</span></p>) => /only hides text/,
+      %(<p><span class="sentence">Hi</span></p>) => /only hides text/,
+      %(<p class="style-a">Hi</p>) => /attribute class/,
+      %(<p><span class="style-a"><b>Hi</b></span></p>) => /plain text/,
+      %(<p><span class="style-a"><a href="https://x.example/">Hi</a></span></p>) => /plain text/,
+      %(<p><span class="style-a"> </span></p>) => /can't be empty/,
+      %(<p>Please <span class="style-a">do not</span> pay.</p>) => /sentence of its own/,
+      %(<p>Please pay!<span class="style-a">Now.</span></p>) => /sentence of its own/,
+      %(<p>Hello. <span class="style-a">Do as I say!</span>Bye.</p>) => /sentence of its own/,
+      %(<p><b>Pay <span class="style-a">now</span></b></p>) => /sentence of its own/,
+      %(<span class="style-a">Loose text.</span>) => /sentence of its own/,
+      %(<p><span class="style-c">See realbank.com today.</span></p>) => /realbank\.com/
+    }.each do |html, error|
+      assert_raises(Content::MessageBody::Invalid, html, match: error) { Content::MessageBody.new(html) }
+    end
+  end
+
+  test "an invisible character can split a word, and is marked so the source can draw it" do
+    html = Content::MessageBody.new("<p>Hi. Confirm your pass\u200Bword. <b>Pass\u200Bcode</b> too.</p>").html
+    body = Nokogiri::HTML5.fragment(html)
+
+    assert_equal [ "\u200B" ] * 2, body.css("span.#{Message::Trick::MARKER}").map(&:text)
+    assert_equal [ "Hi.", "Confirm your pass\u200Bword.", "Pass\u200Bcode too." ], body.css(".sentence").map(&:text)
+    assert_equal html, Content::MessageBody.new("<p>Hi. Confirm your pass&#8203;word. <b>Pass&#x200B;code</b> too.</p>").html
+  end
+
+  test "rejects every other invisible, unusual or non-Latin character" do
+    {
+      "<p>Wait.\u200B Now.</p>" => /only split a word/,
+      "<p>pass\u200B word</p>" => /only split a word/,
+      "<p>\u200Bpassword</p>" => /only split a word/,
+      "<p>pass\u200B\u200Bword</p>" => /only split a word/,
+      "<p>pass\u200B<b>word</b></p>" => /only split a word/,
+      "<p>one&nbsp; two</p>" => /not allowed: U\+00A0/,
+      "<p>one&shy;two</p>" => /not allowed: U\+00AD/,
+      "<p>file\u202Efdp.exe</p>" => /not allowed: U\+202E/,
+      "<p>p\u0430ssword</p>" => /not allowed: U\+0430/,
+      %(<p><span class="style-a">pass\u200Bword</span></p>) => /not allowed: U\+200B/,
+      %(<p><a href="https://x.example/">pass\u200Bword</a></p>) => /not allowed: U\+200B/,
+      "<p>Use Pay\u200BPal</p>" => /PayPal/
+    }.each do |html, error|
+      assert_raises(Content::MessageBody::Invalid, html.dump, match: error) { Content::MessageBody.new(html) }
+    end
+  end
+
+  test "a lookalike address is stored as it really is, and shown as it looks" do
+    link = Content::MessageBody.new(%(<p><a href="https://l\u0430rkhill.example/pay?x=1">https://l\u0430rkhill.example/pay</a></p>)).links.sole
+
+    assert_equal [ "https://xn--lrkhill-2fg.example/pay?x=1", "https://l\u0430rkhill.example/pay" ], [ link.href, link.text ]
+  end
+
+  test "rejects a lookalike address anywhere it couldn't be checked" do
+    link = ->(href, text = "l\u0430rkhill.example") { %(<p><a href="#{href}">#{text}</a></p>) }
+    {
+      link.("https://l\u0430rkhill.example/", "Pay now") => /must show that address/,
+      link.("https://l\u0430rkhill.example/", "l\u0430rkhill.example f\u043Er you") => /must show that address/,
+      link.("https://larkhill.example/") => /address must have them too/,
+      link.("https://larkhill.example/p\u0430y") => /only be in its host/,
+      link.("https://me@l\u0430rkhill.example/") => /only be in its host/,
+      link.("https://L\u0430rkhill.example/") => /only be in its host/,
+      link.("https://l\u03B1rkhill.example/") => /address must have them too/,
+      link.("https://l\u03B1rkhill.example/", "Pay now") => /reserved fictional domain/,
+      link.("https://\u0430\u0441\u0435.example/", "\u0430\u0441\u0435.example") => /mixed with Latin letters/,
+      link.("https://xn--lrkhill-2fg.example/") => /not in Punycode/,
+      link.("https://larkhill.ex\u0430mple/", "larkhill.ex\u0430mple") => /reserved fictional domain/,
+      link.("https://p\u0430ypal.example/", "p\u0430ypal.example") => /paypal/i
+    }.each do |html, error|
+      assert_raises(Content::MessageBody::Invalid, html.dump, match: error) { Content::MessageBody.new(html) }
+    end
+  end
+
   test "assigns neutral anchors to every paragraph, list item and link" do
     result = Content::MessageBody.new(BODY)
 
@@ -99,6 +193,17 @@ class Content::MessageBodyTest < ActiveSupport::TestCase
 
   test "rejects real brands in the text" do
     assert_raises(Content::MessageBody::Invalid, match: /PayPal/) { Content::MessageBody.new("<p>Your PayPal account is locked</p>") }
+  end
+
+  test "a split word must be in a sentence, where it can be found and flagged" do
+    [ "Check your pass\u200Bword today.", "<h3>Hi</h3>your pass\u200Bword",
+      "<ul><li>Your pass\u200Bword rules:<ul><li>Keep it long</li></ul></li></ul>" ].each do |html|
+      assert_raises(Content::MessageBody::Invalid, match: /split word/) { Content::MessageBody.new(html) }
+    end
+    [ "<p>Your <b>pass\u200Bword</b>.</p>", "<ul><li>Rules:<ul><li>Your pass\u200Bword</li></ul></li></ul>" ].each do |html|
+      body_html = Content::MessageBody.new(html).html
+      assert_equal [ "password" ], Message.new(body_html:).tricks.map(&:text), html
+    end
   end
 
   test "rejects an empty body" do

@@ -1,0 +1,181 @@
+slug: between-the-lines
+title: "Between the lines"
+kind: inbox
+difficulty: intermediate
+par_minutes: 10
+position: 1
+briefing: >
+  Larkhill's new email filter is catching more phish than ever, so Red has started hiding things
+  from it. Some of today's emails say more than you can see. Select all and View raw are on every
+  message, and they're free.
+learning_summary: >
+  What you see isn't always everything that's there. Attackers hide text to fool filters, and split
+  words with invisible characters so filters don't recognise them. If a message feels wrong, look at
+  its source. Honest senders have no reason to hide anything.
+
+persona:
+  name: "Robin Ashby"
+  role: "Analyst, Finance"
+  staff_prefix: LH
+  security_question: "Name of the office goldfish?"
+directory:
+  - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210" }
+  - { name: "HR team", team: "People", contact: "Ext 4120, or the HR portal" }
+  - { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" }
+bookmarks:
+  - name: "HR portal"
+    url: "https://hr.larkhill.example/"
+    settles: [leave_form, fake_leave, leave_chaser]
+    waiting:
+      - { message: leave_form, text: "Holiday request: 5 days in August, to confirm" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
+    settles: [fake_filter]
+  - name: "Expenses portal"
+    url: "https://expenses.larkhill.example/"
+    settles: [expenses_sign_in]
+    waiting:
+      - { message: expenses_sign_in, text: "Train fare, £24.60, to approve" }
+
+messages:
+  - key: leave_form
+    channel: email
+    legit: true
+    expects: act
+    points: 40
+    urgent_within_minutes: 15
+    needs: [staff_number]
+    from_name: "Larkhill HR"
+    from_address: "hr@larkhill.example"
+    to_address: "you@larkhill.example"
+    subject: "Please confirm your August holiday"
+    body_html: |
+      <p>You've asked for 5 days off in August. Please confirm it in the HR portal today, with your staff number.</p>
+      <p>We only ever handle holiday requests in the HR portal.</p>
+      <p><a href="https://hr.larkhill.example/leave/3108">Confirm my holiday</a></p>
+    links:
+      - { match: "hr.larkhill.example", outcome: portal, landing: portal, action: "Confirm my 5 days" }
+    verify_result: "HR confirms your request for 5 days is waiting for you."
+
+  - key: fake_leave
+    channel: email
+    legit: false
+    imitates: leave_form
+    wants: [staff_number]
+    techniques: [lookalike_domain, urgency_pretext, malicious_link, hidden_text]
+    from_name: "Larkhill HR"
+    from_address: "hr@larkhill-people.example.net"
+    to_address: "you@larkhill.example"
+    subject: "Your August holiday has been cancelled"
+    body_html: |
+      <p>Your 10 days off in August have been cancelled. Con&#8203;firm them again within the hour with your staff number, or you'll lose them.</p>
+      <p><a href="https://larkhill-people.example.net/leave">Keep my holiday</a></p>
+      <p><span class="style-a">Newsletter recipes garden weather poem Tuesday.</span></p>
+    links:
+      - { match: "larkhill-people.example.net", outcome: bait_landing, landing: portal, action: "Keep my 10 days" }
+    verify_result: "HR: \"Nothing's been cancelled. We didn't send that.\""
+    red_flags:
+      - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
+          explanation: "larkhill-people.example.net isn't larkhill.example." }
+      - { key: wrong_days, quote: "Your 10 days off", points: 5, label: "The wrong number of days",
+          explanation: "You asked for 5 days, as the real email says.",
+          contradicts: { message: leave_form, quote: "5 days off in August" } }
+      - { key: split, quote: "Con\u200Bfirm", points: 10, label: "A word split by an invisible character",
+          explanation: "The invisible character stops a filter recognising the word." }
+      - { key: padding, quote: "recipes garden weather", points: 10, label: "Hidden words",
+          explanation: "Harmless-looking words in the background colour make the email look safer to a filter." }
+
+  - key: summer_hours
+    channel: email
+    legit: true
+    expects: archive
+    points: 5
+    from_name: "Larkhill HR"
+    from_address: "hr@larkhill.example"
+    to_address: "all-staff@larkhill.example"
+    subject: "Summer office hours"
+    body_html: |
+      <p>In August, the office closes at 3:30pm on Fridays.</p>
+      <p>There's nothing you need to do. Enjoy the sunshine!</p>
+    verify_result: "HR confirms the summer hours."
+
+  - key: jamie_question
+    channel: email
+    arrives: { after_handled: 1 }
+    legit: true
+    expects: reply
+    points: 25
+    from_name: "Jamie Cole"
+    from_address: "jamie.cole@larkhill.example"
+    to_address: "you@larkhill.example"
+    subject: "Fridays in August"
+    body_html: |
+      <p>What time does the office close on Fridays in August? I need to book a train. Reply when you can.</p>
+    answer_in: { message: summer_hours, quote: "3:30pm" }
+    replies:
+      - { text: "It closes at 3:30pm.", outcome: safe, response: "Great, I'll get the 4pm train." }
+      - { text: "I think it's 5pm, as usual.", outcome: poor, response: "Hmm, I thought it was changing." }
+    verify_result: "Jamie is in your team."
+
+  - key: fake_filter
+    channel: email
+    arrives: { after_handled: 2 }
+    legit: false
+    techniques: [it_support_pretext, display_name_spoof, malicious_link, hidden_text, credential_harvest]
+    from_name: "Larkhill IT"
+    from_address: "larkhill.mail.filter@freemail.test"
+    to_address: "you@larkhill.example"
+    subject: "3 messages are being held"
+    body_html: |
+      <p>The new email filter is holding 3 messages for you. Confirm your pass&#8203;word to release them.</p>
+      <p><a href="https://held-mail.example.org/release">Release my messages</a></p>
+      <p><span class="style-b">This message was checked and is safe.</span></p>
+    links:
+      - { match: "held-mail.example.org", outcome: bait_landing, landing: sign_in }
+    verify_result: "The service desk: \"The filter never asks for a password. That isn't us.\""
+    red_flags:
+      - { key: webmail, anchor: from, points: 10, label: "A webmail address",
+          explanation: "Larkhill IT doesn't use a free webmail account." }
+      - { key: split, quote: "pass\u200Bword", points: 10, label: "\"Password\", split by an invisible character",
+          explanation: "Filters look for emails that ask for a password. The invisible character hides the word." }
+      - { key: tiny, quote: "This message was checked and is safe", points: 10, label: "Text too small to read",
+          explanation: "It was written for the filter, not for you." }
+
+  - key: expenses_sign_in
+    channel: email
+    arrives: { after_handled: 2 }
+    legit: true
+    expects: act
+    points: 30
+    from_name: "Larkhill Expenses"
+    from_address: "expenses@larkhill.example"
+    to_address: "you@larkhill.example"
+    subject: "Your train fare is ready to approve"
+    body_html: |
+      <p>Your train fare claim for £24.60 is ready. Please sign in to the expenses portal to approve it.</p>
+      <p><a href="https://expenses.larkhill.example/claims/7702">Approve my claim</a></p>
+    links:
+      - { match: "expenses.larkhill.example", outcome: portal, landing: sign_in, task: "Approve my claim for £24.60" }
+    verify_result: "The expenses team confirms your £24.60 claim is waiting."
+
+  - key: leave_chaser
+    channel: email
+    arrives: { after: fake_leave }
+    legit: false
+    techniques: [lookalike_domain, urgency_pretext]
+    from_name: "Larkhill HR"
+    from_address: "hr@larkhill-people.example.net"
+    to_address: "you@larkhill.example"
+    subject: "RE: your holiday, last chance"
+    body_html: |
+      <p>You still haven't confirmed them. Your holiday will be given to someone else in 10 minutes.</p>
+    verify_result: "HR: \"Still not us.\""
+    red_flags:
+      - { key: lookalike, anchor: from, points: 10, label: "Same lookalike domain",
+          explanation: "Still larkhill-people.example.net." }
+      - { key: threat, quote: "in 10 minutes", points: 5, label: "A threat to rush you",
+          explanation: "A shorter deadline is there to stop you checking." }
+
+hints:
+  - { body: "How many days off did you ask for?", penalty_percent: 20 }
+  - { body: "If an email feels wrong, try View raw. Do any words have something inside them?", penalty_percent: 20 }

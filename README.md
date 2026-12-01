@@ -88,6 +88,18 @@ spot the lure or payload (a near miss), or be fooled. Red scores +40 per bot foo
 miss and +1 per unit of budget left. The balance rules are tests on the shipped content
 (`test/models/red_campaign/balance_test.rb`).
 
+Every card has a `beaten_by:`, the move that defeats it ("Calling Tidemark on the number in the supplier
+file"). It's stored with each bot's result at launch: for the card that gave the email away or, if the
+bot was fooled, the one it was likeliest to spot. Each phish in a Blue debrief links to the target that
+best teaches how to build one like it.
+
+**Your attack, from the other side** (`RedCampaign::Practisable`) is a Blue practice round with the
+player's own email among the target mission's genuine ones. It's only practice: never scored, no XP,
+streak, badges or unlocks. It opens once the player has finished that mission, as its debrief shows
+which emails are genuine. For this, each lure card has what it delivers, either `url:` or
+`file: { name, type, size }`, and a sender's text is written `Name <address>`, with
+`, replies to <address>` if it needs it. A test builds the email for every set of shipped cards.
+
 ## Progression
 
 Each side has its own XP and level. Finishing your first scored attempt at a mission earns its score as
@@ -221,8 +233,35 @@ The importer enforces these rules:
   except file names such as `Invoice.pdf` (but not `.zip` or `.mov`, which are real top-level domains).
   No real brands: names in `Content::ReservedNames::REAL_BRANDS` are rejected anywhere players can
   see them, including SMS sender IDs. The list can't be complete, so reviewers still check.
-- **Safe HTML only:** `p br strong em b i u ul ol li blockquote h3 h4 hr small` and `<a href>`. No
-  scripts, styles, images, comments or other attributes. In particular, **don't add `id` or `data-*`
+- **Hidden text is always a red flag.** A phish can hide text in `<span class="style-a">` (the same
+  colour as the background), `style-b` (too small to read) or `style-c` (a comment that's never shown). It
+  must be plain text, a whole sentence of its own with a space after it, and quoted by a red flag.
+  Players find it with **Select all** or **View raw**, which are free and on every message.
+- **So is anything disguised.** These are the only unusual characters allowed. Each needs its own red
+  flag, which can't cover another one, and like hidden text, they're only for phishes:
+  - `&#8203;` in `body_html` splits a word (`pass&#8203;word`), with a letter on each side. It must be in a
+    paragraph, or a list item or quote with no other blocks inside it. The red flag quotes the whole
+    word as `"pass\u200Bword"`, in double quotes. **View raw** shows it.
+  - Lookalike letters (`Content::Disguise::LOOKALIKES`) in a link's host, mixed with Latin ones and shown
+    in its text. Use entities in `body_html` (`l&#1072;rkhill.example`) and escapes in the link's `match`
+    (`"l\u0430rkhill.example"`). It's stored in Punycode (`xn--…`), which hovering and **View raw** show.
+    The red flag's anchor is the link.
+  - `\u202E` in malware's file name, in double quotes, draws the rest backwards:
+    `"invoice\u202Efdp.exe"` looks like `invoiceexe.pdf`. Every attachment's **File details** shows its
+    real ending. The red flag's anchor is the attachment.
+
+  Any other invisible character, unusual space or non-Latin letter is an error. So is a Latin letter that
+  can't be read as a plain one: accents are fine, and others must be in `Content::Disguise::LATIN_LETTERS`.
+  Names are also checked with any disguise off. Write disguises as escapes or entities, never as
+  themselves, so a reviewer can see them.
+- **The AI assistant** is made up, and its answers are authored. Give every message in a mission a
+  `summary:`, or none. `suggestion:` is what it suggests doing. Every genuine message that expects a reply
+  or an action needs one, so a suggestion never gives a phish away, and judging messages by their
+  suggestions must score below one star. A phish with the `prompt_injection` technique hijacks its
+  summary, so it needs the instructions in hidden text, and a suggestion. Players can ask to see what the
+  assistant read.
+- **Safe HTML only:** `p br strong em b i u ul ol li blockquote h3 h4 hr small`, `<a href>` and the
+  spans above. No scripts, styles, images, comments or other attributes. In particular, **don't add `id` or `data-*`
   attributes**: the importer gives every paragraph-like element a neutral anchor (`p1`, `p2`…), every
   link `l1`, `l2`… and every attachment `a1`, `a2`…, so nothing in the page hints at the answer. Body
   anchors are stored as `data-anchor` attributes rather than DOM ids, since every message has a `p1`.

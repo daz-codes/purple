@@ -34,6 +34,16 @@
     <% if (answer = debrief_answer_source(result)) %>
       <p class="text-sm text-purple-team" data-testid="debrief-answer-source"><%= answer %></p>
     <% end %>
+    <% if (tricks = debrief_tricks(result)).any? %>
+      <div class="space-y-1" data-testid="debrief-tricks">
+        <% tricks.each do |sentence| %>
+          <p>👀 <%= sentence %></p>
+        <% end %>
+      </div>
+    <% end %>
+    <% if (hijacked = debrief_assistant(result)) %>
+      <p data-testid="debrief-assistant">🤖 <%= hijacked %></p>
+    <% end %>
     <% if (checks = debrief_checks(result)).any? %>
       <div class="space-y-1 text-sm" data-testid="debrief-checks">
         <% checks.each do |sentence| %>
@@ -115,5 +125,8 @@
         </div>
       <% end %>
     </div>
+    <% if (target = debrief_workshop_target(message)) %>
+      <p class="text-sm"><%= link_to "Learn to build one like this in the Workshop: #{target.title}", target, class: "text-red-team underline" %></p>
+    <% end %>
   <% end %>
 </li>

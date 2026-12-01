@@ -9,7 +9,7 @@
 <% notes = message ? attempt.notes_on(message) : [] %>
 <section id="mission_reader" class="flex h-full flex-col" aria-labelledby="reader-heading"
          data-phone-target="conversation" data-empty="<%= message ? "false" : "true" %>"
-         data-controller="flag-mode"
+         data-controller="flag-mode select-all"
          data-flag-mode-active-value="<%= flag_mode ? "true" : "false" %>"
          data-flag-mode-mode-value="<%= note_mode ? "note" : "flag" %>"
          data-flag-mode-flags-value="<%= flags_json(flags) %>"
@@ -34,9 +34,10 @@
     <% ref = attempt.message_ref(message) %>
     <% reply = attempt.sent_reply(message) %>
     <% why = attempt.why_answer(message) %>
-    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" data-controller="scroll-to-end">
+    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" <%= tag.attributes(data: { controller: "scroll-to-end" }) unless attempt.viewing_raw?(message) %>>
       <%# Links post only their neutral key (l1, l2…) to this URL; the server decides what opens. %>
-      <div class="message-body max-w-[85%] rounded-2xl rounded-bl-sm bg-surface-raised px-4 py-2 break-words"
+      <div class="message-body max-w-[85%] rounded-2xl rounded-bl-sm bg-surface-raised px-4 py-2 break-words <%= "message-source" if attempt.viewing_raw?(message) %>"
+           data-select-all-target="body"
            data-link-visit-url="<%= mission_attempt_message_link_visit_path(attempt, ref, "__key__") %>"
            data-testid="incoming-bubble">
         <%= sanitize message.body_html, tags: Content::MessageBody::OUTPUT_TAGS, attributes: Content::MessageBody::OUTPUT_ATTRIBUTES %>
@@ -60,6 +61,7 @@
       <% end %>
 
       <%= render "mission_attempts/reader/checks", attempt:, message:, ref: %>
+      <%= render "mission_attempts/reader/assistant", attempt:, message:, ref: %>
       <%= render "mission_attempts/reader/details", attempt:, message:, ref: %>
       <%= render "mission_attempts/reader/flagging", attempt:, message:, ref:, flags:, notes:, flag_mode:, note_mode:,
             parts: "Tap the sender or a link to flag it." %>
@@ -78,6 +80,7 @@
       <% end %>
 
       <div class="flex flex-wrap gap-2 text-sm">
+        <%= render "mission_attempts/reader/source_tools", attempt:, message:, ref: %>
         <button type="button" class="btn-ghost aria-pressed:border-red-team aria-pressed:bg-red-team-soft aria-pressed:text-red-team" data-action="flag-mode#toggle" data-flag-mode-target="toggle"
                 aria-pressed="<%= flag_mode && !note_mode ? "true" : "false" %>">🚩 Flag red flags</button>
         <button type="button" class="btn-ghost aria-pressed:border-purple-team aria-pressed:bg-purple-team-soft aria-pressed:text-purple-team" data-action="flag-mode#toggleNotes" data-flag-mode-target="noteToggle"

@@ -31,6 +31,17 @@ class Mission::LazyPlayTest < ActiveSupport::TestCase
     assert card.messages.none?(&:compromised?)
   end
 
+  test "judging by the assistant's suggestions pays when only genuine messages, or only phishes, have one" do
+    mission = missions(:month_end)
+    [ true, false ].each do |legit|
+      mission.messages.each { |message| message.update!(summary: "Summary.", suggestion: ("Do it." if message.legit? == legit)) }
+      assert_includes Mission::LazyPlay.new(mission.reload).exploits.keys, :judge_the_summary, "suggestions on legit: #{legit}"
+    end
+
+    mission.messages.each { |message| message.update!(summary: "Summary.", suggestion: ("Do it." unless message.expects_archive?)) }
+    assert_not_includes Mission::LazyPlay.new(mission.reload).exploits.keys, :judge_the_summary
+  end
+
   test "sharing whatever's asked includes the password a sign-in page always asks for" do
     links(:fake_invoice_link).update!(landing("sign_in"))
     card = Mission::LazyPlay.new(missions(:month_end)).scorecard(:share_whatever_asked)

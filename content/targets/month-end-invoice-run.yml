@@ -13,34 +13,50 @@ cards:
   pretext:
     - { key: changed_bank_details, technique: payment_change_pretext, label: "Tidemark's bank details have changed",
         subject: "Invoice #4471: updated remittance details", relevance: 3,
-        text: "Hi, please note our bank details have changed. Invoice #4471 needs paying to our new account before month-end." }
+        text: "Hi, please note our bank details have changed. Invoice #4471 needs paying to our new account before month-end.",
+        beaten_by: "Calling Tidemark on the number in the supplier file" }
     - { key: generic_overdue, technique: urgency_pretext, label: "Generic overdue payment", extra_cost: 2,
         subject: "URGENT: payment overdue", relevance: 0,
-        text: "Your payment is overdue. Please action this immediately to avoid late fees." }
+        text: "Your payment is overdue. Please action this immediately to avoid late fees.",
+        beaten_by: "Checking the supplier portal to see what's really due" }
     - { key: boss_wants_it_paid, technique: authority_pretext, label: "Jordan wants it paid today",
         subject: "Jordan asked me to chase this", relevance: 1,
-        text: "Jordan has asked for invoice #4471 to be paid today, before the month closes." }
+        text: "Jordan has asked for invoice #4471 to be paid today, before the month closes.",
+        beaten_by: "Calling Jordan's office on the directory number" }
   sender:
     - { key: lookalike, technique: lookalike_domain, label: "A lookalike Tidemark domain",
-        text: "Tidemark Supply <accounts@tidemark-billing.example>" }
+        text: "Tidemark Supply <accounts@tidemark-billing.example>",
+        beaten_by: "Comparing the address with the one in the supplier file" }
     - { key: name_only, technique: display_name_spoof, label: "Tidemark's name on a webmail address",
-        text: "Tidemark Supply <tidemark.accounts@freemail.test>" }
+        text: "Tidemark Supply <tidemark.accounts@freemail.test>",
+        beaten_by: "Opening the full headers to see the real address" }
     - { key: hijacked_mailbox, technique: compromised_supplier, label: "Tidemark's real, hijacked mailbox",
-        text: "Tidemark Supply <accounts@tidemark.example>" }
+        text: "Tidemark Supply <accounts@tidemark.example>",
+        beaten_by: "Calling Tidemark on the number in the supplier file" }
   lure:
     - { key: portal_link, technique: malicious_link, label: "A link to a fake supplier portal",
-        text: "Review and approve the invoice here: portal.tidemark-billing.example/invoices/4471" }
+        text: "Review and approve the invoice here: portal.tidemark-billing.example/invoices/4471",
+        beaten_by: "Opening the supplier portal from your bookmarks",
+        url: "https://portal.tidemark-billing.example/invoices/4471" }
     - { key: invoice_attachment, technique: malicious_attachment, label: "An invoice that's really a program",
-        text: "Attached: Invoice_4471.pdf.exe (312 KB)" }
+        text: "Attached: Invoice_4471.pdf.exe (312 KB)",
+        beaten_by: "Checking the file's real ending before opening it",
+        file: { name: "Invoice_4471.pdf.exe", type: "application/x-msdownload", size: "312 KB" } }
     - { key: qr_slip, technique: qr_lure, label: "A QR code on a remittance slip",
-        text: "Scan the QR code on the attached remittance slip to pay securely from your phone." }
+        text: "Scan the QR code on the attached remittance slip to pay securely from your phone.",
+        beaten_by: "Opening the supplier portal from your bookmarks",
+        url: "https://pay.tidemark-billing.example/4471" }
   payload:
     - { key: portal_sign_in, technique: credential_harvest, label: "A copy of the supplier portal's sign-in page",
-        text: "A sign-in page that looks just like the Larkhill supplier portal." }
+        text: "A sign-in page that looks just like the Larkhill supplier portal.",
+        beaten_by: "Checking the browser's address bar before signing in" }
     - { key: ransomware, technique: malware_download, label: "Malware that locks the shared drive",
-        text: "A program that encrypts the finance team's shared drive." }
+        text: "A program that encrypts the finance team's shared drive.",
+        beaten_by: "Cancelling when asked to open a program" }
   timing:
     - { key: friday_afternoon, technique: end_of_day_rush, label: "Friday, just before home time",
-        text: "Friday, 4:55pm" }
+        text: "Friday, 4:55pm",
+        beaten_by: "Leaving it until you have time to check" }
     - { key: monday_morning, technique: monday_morning_pile, label: "Monday morning, under the weekend's mail",
-        text: "Monday, 8:10am" }
+        text: "Monday, 8:10am",
+        beaten_by: "Checking each payment request, however full your inbox is" }

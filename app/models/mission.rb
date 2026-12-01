@@ -34,6 +34,12 @@ class Mission < ApplicationRecord
     bookmarks.find { |bookmark| bookmark["id"] == id } if id
   end
 
+  # Whether the AI assistant is on this mission. The importer makes sure it can summarise every message,
+  # or none.
+  def assistant?
+    messages.any? { |message| message.summary.present? }
+  end
+
   # Every private detail in play: the persona card's, then those learned from messages (Mission::Detail).
   def details
     Mission::Detail::CARD + messages.flat_map(&:learned_details)

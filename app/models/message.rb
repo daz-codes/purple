@@ -13,7 +13,9 @@
 # a message can also hold details the player learns from it (details:, quoted in its text). See
 # Mission::Detail.
 #
-# SECRET: needs, wants, the details a message holds, legit, expects, points, urgency, links' outcomes, red flags, techniques, attachment outcomes,
+# summary is what the AI assistant says about the message, and suggestion what it suggests doing.
+#
+# SECRET: summary and suggestion (until the player asks), needs, wants, the details a message holds, legit, expects, points, urgency, links' outcomes, red flags, techniques, attachment outcomes,
 # reply outcomes and where an answer was are answers. They must never reach the browser before the
 # debrief. So are the arrival triggers: they'd tell the player how many messages are still to come.
 class Message < ApplicationRecord
@@ -33,6 +35,12 @@ class Message < ApplicationRecord
   validates :points, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :expects, presence: true, if: :legit?
   validates :expects, absence: true, unless: :legit?
+  validates :suggestion, absence: { message: "needs a summary" }, if: -> { summary.blank? }
+
+  # Whether hidden instructions in it hijack the assistant's summary.
+  def hijacks_summary?
+    techniques.any? { |technique| technique.key == "prompt_injection" }
+  end
 
   def phish?
     !legit?
@@ -68,6 +76,19 @@ class Message < ApplicationRecord
   # The body's text blocks, by anchor (p1, p2…).
   def paragraphs
     @paragraphs ||= Message::Paragraph.all_in(body_html).index_by(&:anchor)
+  end
+
+  # Anything that isn't what it looks like: hidden text and disguises (see Message::Trick). SECRET until the debrief: only a phish has any.
+  def tricks
+    Message::Trick.all_in(self)
+  end
+
+  # The body as one line of plain text, for lists of messages: only what the player can see in it.
+  def preview
+    body = Nokogiri::HTML5.fragment(body_html)
+    body.css("span[class]").each { |node| node.remove if node["class"].in?(Message::Trick::STYLES) }
+    body.css(Content::MessageBody::BLOCK_TAGS.join(", ")).each { |block| block.add_next_sibling(" ") } # so they don't run together
+    body.text.delete(Content::Disguise::ZERO_WIDTH).squish
   end
 
   # The paragraph a block or sentence anchor (p2, p2s1) belongs to.

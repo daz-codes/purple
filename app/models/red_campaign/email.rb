@@ -9,6 +9,14 @@
 class RedCampaign::Email
   include ERB::Util
 
+  # How a sender card is written: Name <address>, and where replies go if that's somewhere else.
+  SENDER = /\A(?<name>.+?) <(?<address>[^<>]+)>(?:, replies to (?<reply_to>\S+))?\z/
+
+  # { name:, address:, reply_to: }, or nil if it isn't written that way.
+  def self.parse_sender(text)
+    text.to_s.match(SENDER)&.named_captures&.symbolize_keys
+  end
+
   def initialize(options)
     @options = options.index_by(&:category)
   end

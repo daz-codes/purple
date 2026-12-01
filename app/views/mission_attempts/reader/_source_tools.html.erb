@@ -1,0 +1,7 @@
+<%# Free ways to look closer, the same on every message. %>
+<button type="button" class="btn-ghost" data-action="select-all#select">Select all</button>
+<% if attempt.viewing_raw?(message) %>
+  <%= button_to "Close raw view", mission_attempt_message_source_path(attempt, ref), method: :delete, class: "btn-ghost", form: { class: "contents" } %>
+<% else %>
+  <%= mission_action_button "View raw", mission_attempt_message_source_path(attempt, ref) %>
+<% end %>

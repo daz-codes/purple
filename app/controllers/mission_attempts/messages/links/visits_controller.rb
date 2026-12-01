@@ -5,7 +5,7 @@ class MissionAttempts::Messages::Links::VisitsController < ApplicationController
   include MissionAttemptMessageScoped
 
   def create
-    link = @message.links.find_by(key: params[:link_key]) or raise MissionAttempt::Rejected, "That link isn't in the message."
+    link = @message.link(params[:link_key]) or raise MissionAttempt::Rejected, "That link isn't in the message."
 
     play { @attempt.visit(link) }
   end

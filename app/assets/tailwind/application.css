@@ -182,6 +182,61 @@
   }
 }
 
+/*
+  Ways of hiding text in a message (see Message::Trick), and the raw view, which undoes them. The names
+  are neutral, but reading the source is a fair way to find hidden text, as it is in a real email.
+
+  The raw view only restyles the same markup. Tags are drawn as generated content, which isn't part of
+  the text, so a highlight means the same characters in both views. Hidden text looks like any other text
+  there: it's for the player to notice.
+*/
+@layer components {
+  .message-body .style-a { color: transparent; }
+  .message-body .style-a::selection { color: var(--color-surface); background: var(--color-blue-team); }
+  .message-body .style-b { font-size: 1px; }
+  .message-body .style-c { display: none; }
+
+  .message-body.message-source { font-family: var(--font-mono); font-size: 0.875rem; overflow-wrap: anywhere; }
+  .message-source :is(.style-a, .style-b, .style-c) { display: inline; color: inherit; font-size: inherit; }
+  .message-source :is(p, li, blockquote, h3, h4, strong, em, b, i, u, small, [data-link-key], .style-a, .style-b, .style-c)::before,
+  .message-source :is(p, li, blockquote, h3, h4, strong, em, b, i, u, small, [data-link-key], .style-a, .style-b, .style-c)::after {
+    color: var(--color-ink-muted);
+    font-weight: 400;
+  }
+  .message-source p::before { content: "<p>"; }
+  .message-source p::after { content: "</p>"; }
+  .message-source li::before { content: "<li>"; }
+  .message-source li::after { content: "</li>"; }
+  .message-source blockquote::before { content: "<blockquote>"; }
+  .message-source blockquote::after { content: "</blockquote>"; }
+  .message-source h3::before { content: "<h3>"; }
+  .message-source h3::after { content: "</h3>"; }
+  .message-source h4::before { content: "<h4>"; }
+  .message-source h4::after { content: "</h4>"; }
+  .message-source strong::before { content: "<strong>"; }
+  .message-source strong::after { content: "</strong>"; }
+  .message-source em::before { content: "<em>"; }
+  .message-source em::after { content: "</em>"; }
+  .message-source b::before { content: "<b>"; }
+  .message-source b::after { content: "</b>"; }
+  .message-source i::before { content: "<i>"; }
+  .message-source i::after { content: "</i>"; }
+  .message-source u::before { content: "<u>"; }
+  .message-source u::after { content: "</u>"; }
+  .message-source small::before { content: "<small>"; }
+  .message-source small::after { content: "</small>"; }
+  .message-source [data-link-key]::before { content: '<a href="' attr(data-actual-url) '">'; }
+  /* A flagged link keeps its tag: its address is what the player is looking for. */
+  .message-source [data-link-key].flagged::before { content: '🚩 <a href="' attr(data-actual-url) '">'; }
+  .message-source [data-link-key]::after { content: "</a>"; }
+  .message-source .style-a::before { content: '<span style="color: transparent">'; }
+  .message-source .style-b::before { content: '<span style="font-size: 1px">'; }
+  .message-source :is(.style-a, .style-b)::after { content: "</span>"; }
+  .message-source .style-d::after { content: "[U+200B]"; color: var(--color-ink-muted); }
+  .message-source .style-c::before { content: "<!-- "; }
+  .message-source .style-c::after { content: " -->"; }
+}
+
 /* The in-game browser opens as a modal <dialog>; dim the mission behind it. */
 @layer components {
   .browser::backdrop {

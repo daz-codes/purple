@@ -17,6 +17,19 @@ class RedCampaign::LaunchableTest < ActiveSupport::TestCase
     assert @campaign.scored?
   end
 
+  test "each bot's result keeps what beats the card it spotted, or if it was fooled, the one it was likeliest to spot" do
+    choose :bank_change, :spoof, :link, :sign_in, :friday
+    @campaign.launch
+    simulation = RedCampaign::Simulation.new(options: @campaign.chosen_options, bots: BotPersona.in_order.to_a, seed: @campaign.seed)
+
+    @campaign.results.zip(simulation.results).each do |stored, result|
+      card = result.gave_away || @campaign.chosen_options.max_by { |option| simulation.chance(result.bot, option) }
+      assert_equal [ card.label, card.beaten_by ], stored.values_at("beaten_card", "beaten_by")
+    end
+    target_options(:spoof, :bank_change).each { |option| option.update!(beaten_by: "Something else") }
+    assert_no_match(/Something else/, RedCampaign.find(@campaign.id).results.to_json)
+  end
+
   test "the score is 40 per bot fooled, 15 per near miss, and 1 per unit of budget left" do
     results = [ { "outcome" => "fooled" }, { "outcome" => "near_miss" }, { "outcome" => "reported" }, { "outcome" => "verified" } ]
 

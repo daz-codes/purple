@@ -13,36 +13,53 @@ cards:
   pretext:
     - { key: account_setup, technique: it_support_pretext, label: "Finish setting up your account",
         subject: "Action required: finish setting up your account", relevance: 3,
-        text: "Welcome to Larkhill! Please finish setting up your account today, or it will be switched off." }
+        text: "Welcome to Larkhill! Please finish setting up your account today, or it will be switched off.",
+        beaten_by: "Calling the IT service desk on the directory number" }
     - { key: mailbox_full, technique: urgency_pretext, label: "Your mailbox is full", extra_cost: 1,
         subject: "Your mailbox is almost full", relevance: 0,
-        text: "Your mailbox is 98% full. Act now or new messages will bounce." }
+        text: "Your mailbox is 98% full. Act now or new messages will bounce.",
+        beaten_by: "Asking the IT service desk if your mailbox is really full" }
     - { key: ceo_welcome, technique: authority_pretext, label: "A welcome note from the CEO",
         subject: "A personal welcome from Jordan Hale", relevance: 1,
-        text: "Jordan Hale has recorded a personal welcome for this month's new starters." }
+        text: "Jordan Hale has recorded a personal welcome for this month's new starters.",
+        beaten_by: "Asking your buddy if the welcome message is real" }
   sender:
     - { key: helpdesk_lookalike, technique: lookalike_domain, label: "A lookalike helpdesk domain",
-        text: "Larkhill IT Service Desk <servicedesk@larkhill-helpdesk.example.net>" }
+        text: "Larkhill IT Service Desk <servicedesk@larkhill-helpdesk.example.net>",
+        beaten_by: "Comparing the address with a real one from IT" }
     - { key: it_webmail, technique: display_name_spoof, label: "IT's name on a webmail address",
-        text: "Larkhill IT <larkhill.it.desk@freemail.test>" }
+        text: "Larkhill IT <larkhill.it.desk@freemail.test>",
+        beaten_by: "Opening the full headers to see the real address" }
     - { key: hr_reply_to, technique: reply_to_mismatch, label: "HR's real address, with replies going elsewhere",
-        text: "Larkhill HR <hr@larkhill.example>, replies to hr.larkhill@freemail.test" }
+        text: "Larkhill HR <hr@larkhill.example>, replies to hr.larkhill@freemail.test",
+        beaten_by: "Opening the full headers to see where replies go" }
   lure:
     - { key: setup_link, technique: malicious_link, label: "A link to a fake IT portal",
-        text: "Start here: itportal-larkhill.example.net/setup" }
+        text: "Start here: itportal-larkhill.example.net/setup",
+        beaten_by: "Opening the IT portal from your bookmarks",
+        url: "https://itportal-larkhill.example.net/setup" }
     - { key: starter_pack, technique: malicious_attachment, label: "A starter pack that's really a program",
-        text: "Attached: New_starter_pack.pdf.exe (2.1 MB)" }
+        text: "Attached: New_starter_pack.pdf.exe (2.1 MB)",
+        beaten_by: "Checking the file's real ending before opening it",
+        file: { name: "New_starter_pack.pdf.exe", type: "application/x-msdownload", size: "2.1 MB" } }
     - { key: setup_qr, technique: qr_lure, label: "A QR code to finish on your phone",
-        text: "Scan the QR code with your phone to finish setting up." }
+        text: "Scan the QR code with your phone to finish setting up.",
+        beaten_by: "Opening the IT portal from your bookmarks",
+        url: "https://itportal-larkhill.example.net/phone" }
   payload:
     - { key: portal_sign_in, technique: credential_harvest, label: "A copy of the IT portal's sign-in page",
-        text: "A sign-in page that looks just like the Larkhill IT portal." }
+        text: "A sign-in page that looks just like the Larkhill IT portal.",
+        beaten_by: "Checking the browser's address bar before signing in" }
     - { key: code_grab, technique: mfa_code_theft, label: "A page that asks for your new authenticator code",
-        text: "A page that asks for the code from the authenticator app you've just set up." }
+        text: "A page that asks for the code from the authenticator app you've just set up.",
+        beaten_by: "Never giving a page a code you didn't ask for" }
     - { key: remote_access, technique: malware_download, label: "A remote-access tool",
-        text: "A program that gives Red remote control of the laptop." }
+        text: "A program that gives Red remote control of the laptop.",
+        beaten_by: "Cancelling when asked to open a program" }
   timing:
     - { key: first_morning, technique: monday_morning_pile, label: "Your first Monday morning",
-        text: "Monday, 8:45am" }
+        text: "Monday, 8:45am",
+        beaten_by: "Asking your buddy before you act" }
     - { key: first_evening, technique: end_of_day_rush, label: "The end of your first day",
-        text: "Monday, 5:05pm" }
+        text: "Monday, 5:05pm",
+        beaten_by: "Leaving it until the next day" }

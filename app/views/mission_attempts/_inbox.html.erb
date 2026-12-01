@@ -21,7 +21,7 @@
                 <% if unread %><span class="inline-block size-2 rounded-full bg-blue-team mr-1" aria-hidden="true"></span><span class="sr-only">Unread: </span><% end %><%= message.from_name %>
               </span>
             </span>
-            <span class="block truncate text-sm <%= "font-semibold" if unread %>"><%= message.subject.presence || strip_tags(message.body_html).squish %></span>
+            <span class="block truncate text-sm <%= "font-semibold" if unread %>"><%= message.subject.presence || message.preview %></span>
           <% end %>
         </li>
       <% end %>

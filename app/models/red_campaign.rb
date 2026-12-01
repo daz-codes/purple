@@ -4,7 +4,7 @@
 class RedCampaign < ApplicationRecord
   class Rejected < StandardError; end
 
-  include Buildable, Launchable
+  include Buildable, Launchable, Practisable
 
   enum :status, { draft: "draft", launched: "launched" }, validate: true
 

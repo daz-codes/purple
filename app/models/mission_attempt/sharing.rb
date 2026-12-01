@@ -47,7 +47,7 @@ module MissionAttempt::Sharing
 
   def mfa_code_visible?
     actions.any? do |action|
-      next false unless action.click_link?
+      next false unless action.click_link? || action.open_attachment?
 
       message = mission.messages.find { |candidate| candidate.key == action.target_key }
       message && MissionAttempt::Tab.new(message:, source: action.result).fields.any? { |field| field.key == "mfa_code" }

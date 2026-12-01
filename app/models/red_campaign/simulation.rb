@@ -47,6 +47,11 @@ class RedCampaign::Simulation
     chance.clamp(MIN_CHANCE, MAX_CHANCE)
   end
 
+  # The card this bot was likeliest to spot.
+  def likeliest_giveaway(bot)
+    @options.values.max_by { |option| chance(bot, option) }
+  end
+
   private
     def judge(bot, random)
       EMAIL_STAGE.each do |category|

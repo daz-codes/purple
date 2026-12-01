@@ -32,6 +32,7 @@ Rails.application.routes.draw do
     scope module: :red_campaigns do
       resources :choices, param: :option_id, only: %i[ create destroy ]
       resource :launch, only: :create
+      resources :practice_rounds, only: :create
     end
   end
 
@@ -51,6 +52,9 @@ Rails.application.routes.draw do
         scope module: :messages do
           resource :reading, only: :create
           resource :headers, only: :create
+          resource :source, only: %i[ create destroy ]
+          resource :summary, only: :create
+          resource :assistant_input, only: :create
           resource :verification, only: :create
           resource :call_back, only: :create
           resources :bookmarks, param: :key, only: [] do

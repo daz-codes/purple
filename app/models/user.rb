@@ -8,7 +8,9 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :user_badges, dependent: :destroy
   has_many :badges, through: :user_badges
-  has_many :mission_attempts, dependent: :destroy
+  # Real attempts only. Practice rounds never count towards anything, so they're left out here, and belong
+  # to their campaign (see MissionAttempt::Practisable), which deletes them with itself.
+  has_many :mission_attempts, -> { where(red_campaign_id: nil) }, dependent: :destroy
   has_many :red_campaigns, dependent: :destroy
 
   include Progression, Streaks, Badged

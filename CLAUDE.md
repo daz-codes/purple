@@ -56,16 +56,16 @@ Rails connects over the default socket, so that doesn't matter for the app.
 
 ## Game rules that must never be broken
 
-- **The server is the single source of truth.** Every game action (open message, expand headers,
-  check (use the message's contact details, call the directory, open a bookmark), click link, use a
-  portal, submit credentials, reply, ask why, flag, save a note, share details, report, archive, use
+- **The server is the single source of truth.** Every game action (open message, expand headers, view
+  or close the source, ask the assistant, see what it read, check (use the message's contact details,
+  call the directory, open a bookmark), click link, use a portal, submit credentials, reply, ask why, flag, save a note, share details, report, archive, use
   hint, stand down) is a POST that the server records as an `AttemptAction`, stamped with the attempt's
   elapsed time (real time plus penalties, measured only on the server). The client never computes the score, the
   time, what arrives next or the outcome.
 - **Never send hidden answers to the browser** before the debrief: no `legit` flags, what a message
   expects or is worth, arrival triggers, what a bookmark settles or which message something waiting
-  there is about, link tasks, red flags or their quotes, which earlier message a red flag contradicts
-  or a question's answer was in, link, attachment or reply outcomes, what a message needs or wants,
+  there is about, link tasks, the assistant's summaries and suggestions (until asked for), red flags or
+  their quotes, which earlier message a red flag contradicts or a question's answer was in, link, attachment or reply outcomes, what a message needs or wants,
   detail sensitivities, which details a message holds or whether a note matches one,
   or technique tags in HTML, data attributes, JSON or Turbo Streams. System tests assert this. (A page
   the player opened shows a field for each detail it asks for, the same way on genuine and lookalike
@@ -81,12 +81,22 @@ Rails connects over the default socket, so that doesn't matter for the app.
 - Anti-cheat: attempts are created server-side with a random token; actions must reference an open
   attempt owned by the current user; XP only for the first scored attempt per mission/target; actions on
   a finished or expired attempt are rejected.
+- A practice round (`MissionAttempt::Practisable`) is never scored and counts towards nothing.
+  `User#mission_attempts` leaves them out, so count attempts through it, never `MissionAttempt` directly.
+  It shows genuine emails from its target's mission, so it only opens once that mission has been finished.
 
 ## Security (this is a security product — be exemplary)
 
 1. Authored email bodies are sanitized **on import** with a strict allowlist
    (`Rails::HTML5::SafeListSanitizer`: basic formatting, `data-*`; no scripts, styles, event
-   handlers or external images) and rendered inline in a scoped container (no iframe).
+   handlers or external images) and rendered inline in a scoped container (no iframe). The only
+   authored classes are the neutral ones that hide text (`Message::Trick::STYLES`), in phishes only. Each
+   piece of hidden text must be a sentence of its own with a red flag. Once its message is open, it's in
+   the page as ordinary text, because finding it there is the skill. Message lists leave it out
+   (`Message#preview`), and its red flag stays on the server. Invisible, unusual and non-Latin characters
+   are rejected, except the reviewed disguises in `Content::Disguise`, under the same rules. Names are
+   checked with any disguise off too. In code, always write these characters as escapes (a test checks), and
+   show file names with `shown_file_name`.
 2. Fake links never navigate: on import every `<a>` becomes a
    `<span data-controller="fake-link" data-link-key=… data-display-url=… data-actual-url=…>`.
    No real `href` reaches the browser. Clicking POSTs the link key; the server decides what happens.

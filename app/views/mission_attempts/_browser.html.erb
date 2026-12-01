@@ -5,7 +5,7 @@
     <dialog class="browser m-auto w-[min(56rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] rounded-xl border border-line bg-surface p-0 text-ink shadow-2xl"
             aria-labelledby="browser-title" data-controller="browser" data-action="cancel->browser#cancel close->browser#closed">
       <div class="flex items-center justify-between gap-3 border-b border-line bg-surface-sunken px-3 py-2">
-        <p id="browser-title" class="truncate text-sm font-medium"><%= tab.title %></p>
+        <p id="browser-title" class="truncate text-sm font-medium"><%= shown_file_name(tab.title) %></p>
         <%= button_to "Close tab", mission_attempt_tab_path(attempt), method: :delete, class: "btn-ghost py-1",
               form: { class: "contents" }, data: { browser_target: "close" } %>
       </div>

@@ -64,6 +64,23 @@ class DebriefsHelperTest < ActionView::TestCase
     end
   end
 
+  test "a sign-in page inside a file is described as one, with no address or malware" do
+    messages(:fake_invoice).update!(attachments: [ { "id" => "a1", "name" => "Order_form.docm", "outcome" => "bait_landing",
+      "landing_template" => "sign_in" } ])
+    @mission.reload
+    opened = action("open_attachment", "fake_invoice", result: { "attachment" => "a1" })
+    caught = result("fake_invoice", archive("newsletter"), opened, action("submit_credentials", "fake_invoice", result: { "attachment" => "a1" }))
+    close_call = result("fake_invoice", archive("newsletter"), opened)
+
+    assert_includes debrief_story(caught).join, "entered a password on the fake sign-in page inside it"
+    assert_includes debrief_story(close_call).join, "closed the fake sign-in page inside it without signing in"
+    [ caught, close_call ].each do |result|
+      assert_no_match(/encrypting|page at /, debrief_story(result).join)
+      assert_includes debrief_lessons(result).join, "If one asks you to sign in, close it"
+      assert_no_match(/padlock/i, debrief_lessons(result).join)
+    end
+  end
+
   test "an archived phish says it should have been reported" do
     assert_includes story("fake_invoice", archive("newsletter"), archive("fake_invoice")).join, "You archived it without reporting it."
   end
@@ -96,6 +113,31 @@ class DebriefsHelperTest < ActionView::TestCase
 
     irrelevant = result("real_invoice", action("open_bookmark", "real_invoice", result: { "bookmark" => "b2" }), action("use_portal", "real_invoice"))
     assert_empty debrief_checks(irrelevant)
+  end
+
+  test "each disguise says what it really was, then praises flagging it or says how to see it next time" do
+    fake = messages(:fake_invoice)
+    fake.red_flags.where(anchor: "p1").destroy_all
+    fake.update!(body_html: Content::MessageBody.new("<p>Confirm your pass\u200Bword.</p>").html,
+      attachments: [ { "id" => "a1", "name" => "invoice\u202Efdp.exe", "outcome" => "malware" } ])
+    links(:fake_invoice_link).update!(actual_url: "https://xn--lrkhill-2fg.example/x", display_url: "l\u0430rkhill.example")
+    fake.red_flags.create!(key: "name", anchor: "a1", points: 5, label: "Backwards", explanation: "It's a program.")
+    @mission.reload
+
+    word, link, name = debrief_tricks(result("fake_invoice", archive("newsletter"), action("view_raw", "fake_invoice"),
+      action("flag_element", "fake_invoice", result: { "anchor" => "a1" })))
+    assert_match(/“password” had invisible characters inside it.+View raw shows them\./, word)
+    assert_match(/really goes to xn--lrkhill-2fg\.example\. View raw shows/, link)
+    assert_match(/“invoiceexe\.pdf” was really a \.exe file.+You flagged it: well spotted\./, name)
+  end
+
+  test "a phish links to the Workshop target that shares the most of its techniques" do
+    assert_equal targets(:month_end_target), debrief_workshop_target(messages(:fake_invoice))
+
+    other = Target.create!(slug: "other", title: "Other", recon_brief: "x", budget: 9, position: 0, published: true, mission: missions(:site_visit))
+    assert_equal targets(:month_end_target), debrief_workshop_target(messages(:fake_invoice)), "the list is only loaded once"
+    @workshop_targets = [ other ]
+    assert_nil debrief_workshop_target(messages(:fake_invoice)), "it shares none"
   end
 
   test "an urgent message done late says how long it took" do

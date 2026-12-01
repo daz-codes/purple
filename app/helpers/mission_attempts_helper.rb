@@ -49,6 +49,17 @@ module MissionAttemptsHelper
     tab.submitted? ? "mission_attempts/landings/submitted" : LANDING_PARTIALS.fetch(tab.landing)
   end
 
+  # A file's name, as it's shown. A name that's partly drawn backwards would turn around whatever comes
+  # after it too, so it's isolated (U+2068 and U+2069). Use this wherever a name is shown.
+  def shown_file_name(name)
+    name.to_s.include?(Content::Disguise::RIGHT_TO_LEFT) ? "\u2068#{name}\u2069" : name
+  end
+
+  # A file's real ending, as its details show it: what comes last in its name, however it's drawn.
+  def real_file_ending(name)
+    File.extname(name).presence || "none"
+  end
+
   HEADER_ANCHOR_LABELS = { "from" => "the sender", "reply_to" => "the Reply-To address", "to" => "the To address", "subject" => "the subject" }.freeze
 
   # How a flagged part of a message is named to the player: "the sender", the link's text, the
@@ -62,7 +73,7 @@ module MissionAttemptsHelper
     HEADER_ANCHOR_LABELS[flag.anchor] ||
       case flag.anchor
       when /\Al\d+\z/ then "the link “#{message.link(flag.anchor)&.display_url || "that was here"}”"
-      else message.attachment(flag.anchor)&.fetch("name") || "a part that's no longer there"
+      else shown_file_name(message.attachment(flag.anchor)&.fetch("name")) || "a part that's no longer there"
       end
   end
 

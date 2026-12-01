@@ -1,0 +1,152 @@
+slug: nearly-right
+title: "Nearly right"
+kind: inbox
+difficulty: intermediate
+par_minutes: 10
+position: 2
+briefing: >
+  Larkhill is moving to a new supplier system, and everyone's sending links and files. Red knows you
+  check addresses and file names now, so it's making fakes that look exactly right. Looking isn't
+  enough today: find out what things really are.
+learning_summary: >
+  Letters from other alphabets can look exactly like ours, so an address can look perfect and still
+  be fake. Its real address starts with xn--. A hidden character can draw a file's name backwards
+  too, so check its real ending. When it matters, go to the site yourself.
+
+persona:
+  name: "Robin Ashby"
+  role: "Supplier records, Finance"
+  staff_prefix: LH
+  security_question: "Name of the post room's trolley?"
+directory:
+  - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210" }
+  - { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" }
+  - { name: "Brightwell Services", team: "Supplier", contact: "0117 496 0754, from the signed contract" }
+bookmarks:
+  - name: "Supplier portal"
+    url: "https://suppliers.larkhill.example/"
+    settles: [record_check, fake_record, fake_statement, record_chaser]
+    waiting:
+      - { message: record_check, text: "Brightwell Services, record SR-206, to confirm" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
+
+messages:
+  - key: record_check
+    channel: email
+    legit: true
+    expects: act
+    points: 50
+    urgent_within_minutes: 15
+    needs: [staff_number]
+    from_name: "Larkhill Procurement"
+    from_address: "procurement@larkhill.example"
+    to_address: "you@larkhill.example"
+    subject: "Please confirm supplier record SR-206"
+    body_html: |
+      <p>Brightwell Services is record SR-206 in the new system. Please sign in with your staff number and confirm it today.</p>
+      <p><a href="https://suppliers.larkhill.example/records/206">https://suppliers.larkhill.example/records/206</a></p>
+    links:
+      - { match: "suppliers.larkhill.example", outcome: portal, landing: sign_in, task: "Confirm Brightwell's record, SR-206" }
+    verify_result: "Procurement confirms SR-206 needs checking today."
+
+  - key: fake_record
+    channel: email
+    legit: false
+    imitates: record_check
+    wants: [staff_number]
+    techniques: [display_name_spoof, urgency_pretext, homoglyph_domain, credential_harvest]
+    from_name: "Larkhill Procurement"
+    from_address: "larkhill.procurement@freemail.test"
+    to_address: "you@larkhill.example"
+    subject: "Supplier record SR-260 will be deleted"
+    body_html: |
+      <p>Brightwell Services is record SR-260. It will be deleted at noon unless you sign in with your staff number.</p>
+      <p><a href="https://suppliers.l&#1072;rkhill.example/records/260">https://suppliers.l&#1072;rkhill.example/records/260</a></p>
+    links:
+      - { match: "suppliers.l\u0430rkhill.example", outcome: bait_landing, landing: sign_in }
+    verify_result: "Procurement: \"We didn't send that, and nothing's being deleted.\""
+    red_flags:
+      - { key: webmail, anchor: from, points: 10, label: "A webmail address",
+          explanation: "Procurement uses larkhill.example, not a free webmail account." }
+      - { key: wrong_record, quote: "record SR-260", points: 5, label: "The wrong record",
+          explanation: "Brightwell's record is SR-206. The digits are swapped.",
+          contradicts: { message: record_check, quote: "record SR-206" } }
+      - { key: lookalike_letters, anchor: l1, points: 15, label: "A letter from another alphabet",
+          explanation: "The first \"a\" in larkhill is Cyrillic. The link really goes to suppliers.xn--lrkhill-2fg.example." }
+
+  - key: move_timetable
+    channel: email
+    legit: true
+    expects: archive
+    points: 5
+    from_name: "Larkhill Procurement"
+    from_address: "procurement@larkhill.example"
+    to_address: "finance-team@larkhill.example"
+    subject: "New supplier system: timetable"
+    attachments:
+      - { name: "Move_Timetable.pdf", type: "application/pdf", size: "72 KB", outcome: harmless }
+    body_html: |
+      <p>The old supplier system closes for good on Thursday at 6pm. The timetable is attached.</p>
+      <p>You don't need to do anything with it.</p>
+    verify_result: "Procurement confirms the timetable."
+
+  - key: priya_question
+    channel: email
+    arrives: { after_handled: 1 }
+    legit: true
+    expects: reply
+    points: 25
+    from_name: "Priya Shah"
+    from_address: "priya.shah@larkhill.example"
+    to_address: "you@larkhill.example"
+    subject: "Old system"
+    body_html: |
+      <p>When does the old supplier system close? I'm telling the rest of the team. Please reply.</p>
+    answer_in: { message: move_timetable, quote: "Thursday at 6pm" }
+    replies:
+      - { text: "Thursday at 6pm.", outcome: safe, response: "Thanks, I'll let everyone know." }
+      - { text: "Friday, I think.", outcome: poor, response: "Are you sure? I'd better check." }
+    verify_result: "Priya is your team lead."
+
+  - key: fake_statement
+    channel: email
+    arrives: { after_handled: 2 }
+    legit: false
+    techniques: [lookalike_domain, malicious_attachment, reversed_file_name, malware_download]
+    from_name: "Brightwell Services"
+    from_address: "accounts@brightwell-billing.example.net"
+    to_address: "you@larkhill.example"
+    subject: "Your statement for the new system"
+    attachments:
+      - { name: "Statement\u202Efdp.exe", type: "application/x-msdownload", size: "318 KB", outcome: malware }
+    body_html: |
+      <p>Please open our statement and add it to your new system. We need this done before the old one closes.</p>
+    verify_result: "Brightwell (on the contract number): \"We haven't sent you a statement.\""
+    red_flags:
+      - { key: lookalike, anchor: from, points: 10, label: "A domain that isn't Brightwell's",
+          explanation: "Check the address against the signed contract. brightwell-billing.example.net isn't in it." }
+      - { key: backwards, anchor: a1, points: 15, label: "A file name drawn backwards",
+          explanation: "It looks like a PDF, but its real ending is .exe, so it's a program." }
+
+  - key: record_chaser
+    channel: email
+    arrives: { after: fake_record }
+    legit: false
+    techniques: [display_name_spoof, urgency_pretext]
+    from_name: "Larkhill Procurement"
+    from_address: "larkhill.procurement@freemail.test"
+    to_address: "you@larkhill.example"
+    subject: "RE: record SR-260, final reminder"
+    body_html: |
+      <p>You haven't signed in. We'll have to tell your manager if the record is lost.</p>
+    verify_result: "Procurement: \"Still not us.\""
+    red_flags:
+      - { key: webmail, anchor: from, points: 10, label: "Same webmail address",
+          explanation: "Still not larkhill.example." }
+      - { key: threat, quote: "tell your manager", points: 5, label: "A threat",
+          explanation: "The threat is there to stop you checking first." }
+
+hints:
+  - { body: "Which record number is Brightwell's? Compare both emails.", penalty_percent: 20 }
+  - { body: "Point at each link before you click it. File details show what each file really is.", penalty_percent: 20 }

@@ -57,6 +57,11 @@ class Link < ApplicationRecord
   validates :task, absence: true, unless: :task_allowed?
   validate :page_has_its_fields
 
+  # Whether its address has letters from another alphabet, so its real host is in Punycode.
+  def lookalike?
+    URI(actual_url).host.to_s.split(".").any? { |label| label.start_with?("xn--") }
+  end
+
   def trap?
     outcome_bait_landing? || outcome_malware?
   end

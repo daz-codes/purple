@@ -6,7 +6,7 @@
 <%# Flag mode: every header, sentence, link and attachment carries a neutral data-anchor, and any of
     them, or any words dragged over, can be flagged, so nothing here says which parts are red flags. %>
 <section id="mission_reader" class="card p-0 overflow-hidden min-h-[28rem]" aria-labelledby="reader-heading"
-         data-controller="link-status flag-mode"
+         data-controller="link-status flag-mode select-all"
          data-flag-mode-active-value="<%= flag_mode ? "true" : "false" %>"
          data-flag-mode-mode-value="<%= note_mode ? "note" : "flag" %>"
          data-flag-mode-flags-value="<%= flags_json(flags) %>"
@@ -41,6 +41,7 @@
         <% unless expanded %>
           <%= mission_action_button "Show full headers", mission_attempt_message_headers_path(attempt, ref) %>
         <% end %>
+        <%= render "mission_attempts/reader/source_tools", attempt:, message:, ref: %>
         <button type="button" class="btn-ghost aria-pressed:border-red-team aria-pressed:bg-red-team-soft aria-pressed:text-red-team" data-action="flag-mode#toggle" data-flag-mode-target="toggle"
                 aria-pressed="<%= flag_mode && !note_mode ? "true" : "false" %>">🚩 Flag red flags</button>
         <button type="button" class="btn-ghost aria-pressed:border-purple-team aria-pressed:bg-purple-team-soft aria-pressed:text-purple-team" data-action="flag-mode#toggleNotes" data-flag-mode-target="noteToggle"
@@ -50,11 +51,12 @@
       </div>
 
       <%= render "mission_attempts/reader/flagging", attempt:, message:, ref:, flags:, notes:, flag_mode:, note_mode: %>
-      <div class="mt-4 space-y-3"><%= render "mission_attempts/reader/checks", attempt:, message:, ref: %></div>
+      <div class="mt-4 space-y-3"><%= render "mission_attempts/reader/checks", attempt:, message:, ref: %>
+        <%= render "mission_attempts/reader/assistant", attempt:, message:, ref: %></div>
     </header>
 
     <%# Links post only their neutral key (l1, l2…) to this URL; the server decides what opens. %>
-    <div class="message-body p-5"
+    <div class="message-body p-5 <%= "message-source" if attempt.viewing_raw?(message) %>" data-select-all-target="body"
          data-link-visit-url="<%= mission_attempt_message_link_visit_path(attempt, ref, "__key__") %>"
          data-action="mouseover->link-status#show mouseout->link-status#hide focusin->link-status#show focusout->link-status#hide">
       <%= sanitize message.body_html, tags: Content::MessageBody::OUTPUT_TAGS, attributes: Content::MessageBody::OUTPUT_ATTRIBUTES %>
@@ -65,11 +67,19 @@
     <% if message.visible_attachments.any? %>
       <ul class="px-5 pb-5 flex flex-wrap gap-2" aria-label="Attachments">
         <% message.visible_attachments.each do |attachment| %>
-          <li data-anchor="<%= attachment["id"] %>">
-            <%= button_to mission_attempt_message_attachment_opening_path(attempt, ref, attachment["id"]),
-                  class: "rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm cursor-pointer hover:border-blue-team" do %>
-              📎 <span class="sr-only">Open attachment </span><span class="font-medium"><%= attachment["name"] %></span> <span class="text-ink-muted"><%= attachment["size"] %></span>
-            <% end %>
+          <li>
+            <div data-anchor="<%= attachment["id"] %>">
+              <%= button_to mission_attempt_message_attachment_opening_path(attempt, ref, attachment["id"]),
+                    class: "rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm cursor-pointer hover:border-blue-team" do %>
+                📎 <span class="sr-only">Open attachment </span><span class="font-medium"><%= shown_file_name(attachment["name"]) %></span> <span class="text-ink-muted"><%= attachment["size"] %></span>
+              <% end %>
+            </div>
+            <%# The same for every attachment, and free: it's all in the page already. It's outside the part
+                that can be flagged, so it opens in flag mode too. %>
+            <details class="mt-1 text-xs text-ink-muted" data-testid="file-details">
+              <summary class="cursor-pointer">File details</summary>
+              <p class="mt-1">Real ending: <span class="font-mono"><%= real_file_ending(attachment["name"]) %></span></p>
+            </details>
           </li>
         <% end %>
       </ul>
