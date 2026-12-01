@@ -170,6 +170,46 @@ techniques:
     stealth: 6
     red_flag_label: Asks for a one-time code
 
+  # --- Hidden and disguised (Hidden in Plain Sight) ----------------------------------------
+  - key: hidden_text
+    name: Hidden or split text
+    attack_id: T1027
+    category: lure
+    description: Hides text where you can't see it, or splits words with invisible characters so filters miss them.
+    defence_tip: Look at a suspicious message's source. Honest senders have no reason to hide anything in it.
+    red_cost: 2
+    stealth: 7
+    red_flag_label: Hides something in its text
+
+  - key: homoglyph_domain
+    name: Lookalike letters in an address
+    attack_id: T1583.001
+    category: lure
+    description: Swaps letters in an address for ones from another alphabet that look the same.
+    defence_tip: Look at a link's real address. One that starts with xn-- where you expected a name you know is a fake.
+    red_cost: 3
+    stealth: 8
+    red_flag_label: An address with letters from another alphabet
+
+  - key: reversed_file_name
+    name: File name drawn backwards
+    attack_id: T1036.002
+    category: lure
+    description: Uses a hidden character to draw part of a file's name backwards, so a program looks like a document.
+    defence_tip: Check a file's real type in its details, not just its name.
+    red_cost: 3
+    stealth: 7
+    red_flag_label: A file name that hides its real ending
+
+  - key: prompt_injection
+    name: Prompt injection
+    category: lure
+    description: Hides instructions in a message, so an AI assistant that reads it does what the attacker wants.
+    defence_tip: Treat an assistant's summary as a starting point. Read the message yourself before you act on it.
+    red_cost: 3
+    stealth: 8
+    red_flag_label: Hidden instructions for an AI assistant
+
   # --- Timing: when it lands ------------------------------------------------------------
   - key: end_of_day_rush
     name: End-of-day rush

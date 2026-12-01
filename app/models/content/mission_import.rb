@@ -2,7 +2,7 @@ module Content
   # Validates one mission YAML file and upserts it (and its messages, links, red flags and hints) by key, deleting children that are no longer in the file. Runs inside the importer's
   # transaction, so any error leaves the database untouched.
   class MissionImport
-    include PrivateDetails, StoryLinks, Bookmarks
+    include PrivateDetails, StoryLinks, Bookmarks, Summaries
 
     MISSION_KEYS = %i[ slug title kind difficulty par_minutes position published briefing
                      learning_summary persona directory bookmarks messages intercepts hints ].freeze
@@ -12,7 +12,7 @@ module Content
     DIRECTORY_KEYS = %i[ name team contact ].freeze
     MESSAGE_KEYS = %i[ key channel arrives legit imitates expects points urgent_within_minutes techniques from_name
                        from_address reply_to to_address subject body_html attachments replies links verify_result
-                       red_flags answer_in needs wants details share_response ].freeze
+                       red_flags answer_in needs wants details share_response summary suggestion ].freeze
     DETAIL_KEYS = %i[ key label quote in sensitivity red_use ].freeze
     ARRIVAL_KEYS = %i[ after_handled after ].freeze
     LINK_KEYS = %i[ match outcome landing action task page ].freeze
@@ -89,6 +89,7 @@ module Content
         check_phishes_have_follow_ups_too
         check_private_details
         import_bookmarks
+        check_summaries
         check_lazy_play_doesnt_pay
       end
 
@@ -189,6 +190,8 @@ module Content
             attachments:,
             replies:,
             verify_result: fictional(node, :verify_result, node.optional(:verify_result)),
+            summary: fictional(node, :summary, node.optional(:summary)),
+            suggestion: fictional(node, :suggestion, node.optional(:suggestion)),
             answer_in_key: answer_in&.dig(:key), answer_in_quote: answer_in&.dig(:quote),
             needs: detail_keys(node, :needs, allowed: legit, hint: "a phish wants details: use wants:"),
             wants: detail_keys(node, :wants, allowed: !legit, hint: "a genuine message needs details: use needs:"),

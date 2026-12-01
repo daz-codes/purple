@@ -240,6 +240,12 @@ The importer enforces these rules:
   Any other invisible character, unusual space or non-Latin letter is an error, and names are also checked
   with any disguise off. Write these characters as escapes or entities, never as themselves, so a
   reviewer can see them.
+- **The AI assistant** is made up, and its answers are authored. Give every message in a mission a
+  `summary:`, or none. `suggestion:` is what it suggests doing. Every genuine message that expects a reply
+  or an action needs one, so a suggestion never gives a phish away, and judging messages by their
+  suggestions must score below one star. A phish with the `prompt_injection` technique hijacks its
+  summary, so it needs the instructions in hidden text, and a suggestion. Players can ask to see what the
+  assistant read.
 - **Safe HTML only:** `p br strong em b i u ul ol li blockquote h3 h4 hr small`, `<a href>` and the
   spans above. No scripts, styles, images, comments or other attributes. In particular, **don't add `id` or `data-*`
   attributes**: the importer gives every paragraph-like element a neutral anchor (`p1`, `p2`…), every

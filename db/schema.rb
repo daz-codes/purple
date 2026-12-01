@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_01_150000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_01_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "plpgsql"
@@ -25,7 +25,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_150000) do
     t.integer "penalty_seconds", default: 0, null: false
     t.index ["mission_attempt_id", "id"], name: "index_attempt_actions_on_mission_attempt_id_and_id"
     t.check_constraint "at_seconds >= 0", name: "attempt_actions_at_seconds_non_negative"
-    t.check_constraint "kind::text = ANY (ARRAY['open_message'::character varying, 'expand_headers'::character varying, 'verify_sender'::character varying, 'click_link'::character varying, 'close_landing'::character varying, 'submit_credentials'::character varying, 'open_attachment'::character varying, 'run_download'::character varying, 'use_portal'::character varying, 'report_message'::character varying, 'archive_message'::character varying, 'flag_element'::character varying, 'send_reply'::character varying, 'use_hint'::character varying, 'stand_down'::character varying, 'save_note'::character varying, 'share_details'::character varying, 'ask_why'::character varying, 'submit_flag'::character varying, 'open_file'::character varying, 'call_back'::character varying, 'open_bookmark'::character varying, 'view_raw'::character varying, 'close_raw'::character varying]::text[])", name: "attempt_actions_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['open_message'::character varying, 'expand_headers'::character varying, 'verify_sender'::character varying, 'click_link'::character varying, 'close_landing'::character varying, 'submit_credentials'::character varying, 'open_attachment'::character varying, 'run_download'::character varying, 'use_portal'::character varying, 'report_message'::character varying, 'archive_message'::character varying, 'flag_element'::character varying, 'send_reply'::character varying, 'use_hint'::character varying, 'stand_down'::character varying, 'save_note'::character varying, 'share_details'::character varying, 'ask_why'::character varying, 'submit_flag'::character varying, 'open_file'::character varying, 'call_back'::character varying, 'open_bookmark'::character varying, 'view_raw'::character varying, 'close_raw'::character varying, 'ask_assistant'::character varying, 'show_assistant_input'::character varying]::text[])", name: "attempt_actions_kind"
     t.check_constraint "penalty_seconds >= 0", name: "attempt_actions_penalty_seconds_non_negative"
   end
 
@@ -151,6 +151,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_150000) do
     t.jsonb "wants", default: [], null: false
     t.jsonb "details", default: [], null: false
     t.text "share_response"
+    t.text "summary"
+    t.string "suggestion"
     t.index ["mission_id", "key"], name: "index_messages_on_mission_id_and_key", unique: true
     t.index ["mission_id"], name: "index_messages_on_mission_id"
     t.check_constraint "(answer_in_key IS NULL) = (answer_in_quote IS NULL)", name: "messages_answer_in_complete"
@@ -162,6 +164,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_150000) do
     t.check_constraint "expects::text = ANY (ARRAY['reply'::character varying, 'act'::character varying, 'archive'::character varying]::text[])", name: "messages_expects"
     t.check_constraint "legit = (expects IS NOT NULL)", name: "messages_expects_only_when_genuine"
     t.check_constraint "urgent_within_minutes IS NULL OR legit AND urgent_within_minutes > 0", name: "messages_urgent_only_when_genuine"
+    t.check_constraint "suggestion IS NULL OR summary IS NOT NULL", name: "messages_suggestion_needs_summary"
   end
 
   create_table "mission_attempts", force: :cascade do |t|

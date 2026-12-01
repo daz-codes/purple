@@ -13,7 +13,9 @@
 # a message can also hold details the player learns from it (details:, quoted in its text). See
 # Mission::Detail.
 #
-# SECRET: needs, wants, the details a message holds, legit, expects, points, urgency, links' outcomes, red flags, techniques, attachment outcomes,
+# summary is what the AI assistant says about the message, and suggestion what it suggests doing.
+#
+# SECRET: summary and suggestion (until the player asks), needs, wants, the details a message holds, legit, expects, points, urgency, links' outcomes, red flags, techniques, attachment outcomes,
 # reply outcomes and where an answer was are answers. They must never reach the browser before the
 # debrief. So are the arrival triggers: they'd tell the player how many messages are still to come.
 class Message < ApplicationRecord
@@ -33,6 +35,12 @@ class Message < ApplicationRecord
   validates :points, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :expects, presence: true, if: :legit?
   validates :expects, absence: true, unless: :legit?
+  validates :suggestion, absence: { message: "needs a summary" }, if: -> { summary.blank? }
+
+  # Whether hidden instructions in it hijack the assistant's summary.
+  def hijacks_summary?
+    techniques.any? { |technique| technique.key == "prompt_injection" }
+  end
 
   def phish?
     !legit?

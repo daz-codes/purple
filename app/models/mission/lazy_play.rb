@@ -14,10 +14,16 @@
 # archived. Every way of choosing which looks to trust is tried, both counting attachments as pages and
 # ignoring them, and the best must score below one star, so no rule about what pages look like can stand in for reading the message and the address.
 #
+# In a mission with the AI assistant, it's also played by someone who judges each message only by
+# whether its summary suggests doing something (judge_the_summary), trusting the messages with a
+# suggestion or the ones without. They do whatever a message they trust asks, and report the rest. The
+# better of the two must score below one star.
+#
 # Lazy play is scored at its best: in timed mode, as fast as possible (a cleared inbox in no time
 # earns the most speed bonus there is).
 class Mission::LazyPlay
   STRATEGIES = %i[ report_everything archive_everything stand_down_at_once flag_every_sentence_then_report judge_the_page ].freeze
+  SUMMARY_STRATEGIES = %i[ judge_the_summary ].freeze
   DETAIL_STRATEGIES = %i[ share_everything_with_everyone share_whatever_asked ].freeze
 
   def initialize(mission)
@@ -28,7 +34,8 @@ class Mission::LazyPlay
   # The strategies that score one star or more, or at least as well as careful play, with their scorecards.
   def exploits
     best = careful
-    strategies = STRATEGIES + (@mission.asks_for_details? ? DETAIL_STRATEGIES : [])
+    strategies = STRATEGIES + (@mission.asks_for_details? ? DETAIL_STRATEGIES : []) +
+      (@mission.assistant? ? SUMMARY_STRATEGIES : [])
     found = strategies.to_h { |strategy| [ strategy, scorecard(strategy) ] }
       .select { |_, card| card.stars >= 1 || card.total >= best.total }
     if @mission.asks_for_details?
@@ -40,6 +47,7 @@ class Mission::LazyPlay
 
   def scorecard(strategy)
     return judging_the_page if strategy == :judge_the_page
+    return judging_the_summary if strategy == :judge_the_summary
 
     actions = case strategy
     when :stand_down_at_once then [ action("stand_down", nil) ]
@@ -103,6 +111,30 @@ class Mission::LazyPlay
             actions << action("archive_message", message)
           else
             actions << action("report_message", message)
+          end
+        end
+      end
+      actions
+    end
+
+    def judging_the_summary
+      [ true, false ].map { |trusted| score(judging_suggestions(trusted), cleared: true) }.max_by { |card| [ card.stars, card.total ] }
+    end
+
+    # trusted: whether it's the messages with a suggestion that are trusted, or the ones without.
+    def judging_suggestions(trusted)
+      actions = []
+      until (pending = pending(actions)).empty?
+        pending.each do |message|
+          if message.suggestion.present? != trusted
+            actions << action("report_message", message)
+          elsif message.legit?
+            actions.concat(careful_moves(message))
+          else
+            link_tabs(message).select { |tab| tab.landing.in?(Link::ACTION_TEMPLATES) }.each { |tab| actions.concat(press(tab)) }
+            reply = message.replies.find { |option| option["outcome"] == "compromise" }
+            actions << action("send_reply", message, result: reply) if reply
+            actions << action("archive_message", message)
           end
         end
       end

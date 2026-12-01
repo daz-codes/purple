@@ -51,7 +51,8 @@
       </div>
 
       <%= render "mission_attempts/reader/flagging", attempt:, message:, ref:, flags:, notes:, flag_mode:, note_mode: %>
-      <div class="mt-4 space-y-3"><%= render "mission_attempts/reader/checks", attempt:, message:, ref: %></div>
+      <div class="mt-4 space-y-3"><%= render "mission_attempts/reader/checks", attempt:, message:, ref: %>
+        <%= render "mission_attempts/reader/assistant", attempt:, message:, ref: %></div>
     </header>
 
     <%# Links post only their neutral key (l1, l2…) to this URL; the server decides what opens. %>

@@ -34,7 +34,7 @@
     <% ref = attempt.message_ref(message) %>
     <% reply = attempt.sent_reply(message) %>
     <% why = attempt.why_answer(message) %>
-    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" data-controller="scroll-to-end">
+    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" <%= tag.attributes(data: { controller: "scroll-to-end" }) unless attempt.viewing_raw?(message) %>>
       <%# Links post only their neutral key (l1, l2…) to this URL; the server decides what opens. %>
       <div class="message-body max-w-[85%] rounded-2xl rounded-bl-sm bg-surface-raised px-4 py-2 break-words <%= "message-source" if attempt.viewing_raw?(message) %>"
            data-select-all-target="body"
@@ -61,6 +61,7 @@
       <% end %>
 
       <%= render "mission_attempts/reader/checks", attempt:, message:, ref: %>
+      <%= render "mission_attempts/reader/assistant", attempt:, message:, ref: %>
       <%= render "mission_attempts/reader/details", attempt:, message:, ref: %>
       <%= render "mission_attempts/reader/flagging", attempt:, message:, ref:, flags:, notes:, flag_mode:, note_mode:,
             parts: "Tap the sender or a link to flag it." %>

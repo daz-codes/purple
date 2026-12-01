@@ -41,6 +41,9 @@
         <% end %>
       </div>
     <% end %>
+    <% if (hijacked = debrief_assistant(result)) %>
+      <p data-testid="debrief-assistant">🤖 <%= hijacked %></p>
+    <% end %>
     <% if (checks = debrief_checks(result)).any? %>
       <div class="space-y-1 text-sm" data-testid="debrief-checks">
         <% checks.each do |sentence| %>

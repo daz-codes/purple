@@ -252,6 +252,23 @@ module DebriefsHelper
     end
   end
 
+  # How hidden instructions hijacked the assistant's summary (prompt injection), if they did, and whether
+  # the player looked at what it had read.
+  def debrief_assistant(result)
+    message = result.message
+    return unless message.hijacks_summary?
+
+    hidden = message.tricks.select(&:hidden_text?).map { |trick| "“#{trick.text}”" }.to_sentence
+    lesson = "This is called prompt injection: an assistant can't always tell what it's reading from what it's been told to do."
+    advice = if result.actions.any?(&:show_assistant_input?)
+      "You looked at what it had read, which is how to catch it."
+    else
+      "“Show what I read” gives it away. Read a message yourself before acting on a summary of it."
+    end
+    "Hidden text in this message, #{hidden}, hijacked the assistant, so its summary said what the attacker wanted: " \
+      "“#{message.suggestion}” #{lesson} #{advice}"
+  end
+
   # How the player checked this message, and what that was worth, one sentence each. Credit is for the
   # channel and the timing, so it's the same for a genuine message and a phish.
   def debrief_checks(result)
@@ -301,6 +318,8 @@ module DebriefsHelper
     description, tone =
       case action.kind
       when "open_message" then [ "Opened #{subject}", :neutral ]
+      when "ask_assistant" then [ "Asked the assistant to summarise #{subject}", :neutral ]
+      when "show_assistant_input" then [ "Looked at what the assistant read in #{subject}", :neutral ]
       when "view_raw" then [ "Looked at the source of #{subject}", :neutral ]
       when "close_raw" then [ "Closed the source of #{subject}", :neutral ]
       when "expand_headers" then [ "Checked the full headers of #{subject}", :neutral ]
