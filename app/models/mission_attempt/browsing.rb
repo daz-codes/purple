@@ -1,9 +1,9 @@
-# The in-game browser. Clicking a link or opening an attachment opens it in a tab; the server
+# The in-game browser. Clicking a link, or opening an attachment or a bookmark, opens it in a tab; the server
 # decides which page appears there. Hovering to see the real URL is free and needs no move.
 module MissionAttempt::Browsing
   extend ActiveSupport::Concern
 
-  TAB_OPENERS = %w[ click_link open_attachment ].freeze
+  TAB_OPENERS = %w[ click_link open_attachment open_bookmark ].freeze
   TAB_CLOSERS = %w[ close_landing ].freeze
   # Pressing a page's button. What happens next depends only on what the page looks like, never on
   # whether it was genuine: opening a file closes its prompt (nothing else visible happens), and any
@@ -11,14 +11,14 @@ module MissionAttempt::Browsing
   TAB_SUBMITTERS = %w[ submit_credentials run_download use_portal open_file ].freeze
 
   def visit(link)
-    acting_on(link.message) { open_tab :click_link, link.message, "link" => link.key }
+    acting_on(link.message) { open_tab :click_link, link.message, { "link" => link.key } }
   end
 
   def open_attachment(message, attachment_id)
     acting_on(message) do
       attachment = message.attachment(attachment_id) or reject "That attachment isn't there."
 
-      open_tab :open_attachment, message, "attachment" => attachment["id"]
+      open_tab :open_attachment, message, { "attachment" => attachment["id"] }
     end
   end
 
@@ -53,10 +53,10 @@ module MissionAttempt::Browsing
 
   private
     # A second click on the page already open (a double-click, or a held Enter) changes nothing.
-    def open_tab(kind, message, source)
+    def open_tab(kind, message, source, penalty: 0)
       reject "That's already open." if MissionAttempt::Tab.new(message:, source:).same_page?(current_tab)
 
-      record kind, message:, result: source
+      record kind, message:, penalty:, result: source
     end
 
     def current_tab_showing!(landings, otherwise)

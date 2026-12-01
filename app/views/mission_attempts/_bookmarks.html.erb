@@ -1,0 +1,7 @@
+<%# The player's bookmarks, the same for every message. Opening one checks the given message. Only each
+    bookmark's neutral id and name are shown: never what it settles or has waiting. %>
+<% attempt.mission.bookmarks.each do |bookmark| %>
+  <%= mission_action_button "⭐ #{bookmark["name"]}",
+        mission_attempt_message_bookmark_visit_path(attempt, attempt.message_ref(message), bookmark["id"]),
+        class: local_assigns.fetch(:button_class, "btn-ghost") %>
+<% end %>

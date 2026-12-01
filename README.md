@@ -47,17 +47,22 @@ Stream.
 
 There's no task list, clock or score on screen. More messages arrive as you deal with others
 (`MissionAttempt::Arrivals`), and the mission ends when every message has been reported or archived, or
-when you stand down. Time is real time, kept on the server (a call-back adds 30 seconds). Clearing
-the inbox earns a speed bonus against the mission's target time, scaled by how many messages you handled
+when you stand down. Time is real time, kept on the server. Clearing
+the inbox earns a speed bonus for every second under the mission's target time, scaled by how many messages you handled
 as expected, unless you've turned on relaxed mode on your account page. `MissionAttempt::Scorecard`
 scores the log, and everything is revealed in the Purple debrief.
 
-Links and attachments open in an in-game browser (`MissionAttempt::Browsing`). It shows the link's real
-address, and the server picks the page: a portal where you do what a genuine message asks, a harmless
-article, a lookalike sign-in page or a download prompt. Signing in on a lookalike page or running a
-download compromises you (`MissionAttempt::Compromisable`), but nothing says so until the debrief: a
-submitted sign-in page shows the same plain confirmation a real portal does. The lookalike page's
-fields have no names, so nothing typed is ever sent.
+Every message can be checked three ways (`MissionAttempt::Verifiable`): use the contact details in the
+message (whoever answers says it's fine), call someone from the directory (the truth), or open a
+bookmark (the real site, with what's really waiting there). Each check costs the same: no time on
+beginner missions, 15 seconds on intermediate ones and 30 on advanced. Using one of the last two before
+acting on a message with something at stake earns credit in the debrief.
+
+Links, attachments and bookmarks open in an in-game browser (`MissionAttempt::Browsing`), which shows the
+real address. What a page looks like never depends on whether it's genuine, and neither does what
+happens when you press its button. Falling for a trap compromises you
+(`MissionAttempt::Compromisable`), but nothing says so until the debrief. Pages have no text boxes:
+passwords and other details are made up for the attempt, and picked as chips.
 
 Each attempt gives you a persona (`MissionAttempt::Identified`): a staff number, extension, memorable word
 and security answer generated for that attempt, plus a staff directory and an authenticator that shows
@@ -179,6 +184,11 @@ game enforces them from phase 2's P1, and until then everything published is ope
 - **Who the player is** (per mission): `persona: { name, role, staff_prefix: LH, security_question }` (the
   question is answered with a name) and a `directory:` of `{ name, team, contact }`, where contact is an
   extension or a portal, never an email address.
+- **Bookmarks** (per mission): the real sites the player can go to themselves, as
+  `bookmarks: [{ name, url, settles: [...], waiting: [{ message, text }] }]`. `settles` lists the messages
+  the site can settle, genuine or phishing. Each thing `waiting` is about a genuine one of those, shows
+  once that message has arrived, and stays. A bookmark can never be on a trap's host. Every message with
+  a page to act on needs a bookmark that settles it and a `verify_result`, what the directory says.
 - **Private details:** a genuine message can say what it `needs: [staff_number]` and a phish what it
   `wants:`. Card details are `name`, `role` (public), `staff_number`, `extension` (internal),
   `memorable_word`, `security_answer`, `bank_account` (secret), and `password` and `mfa_code` (never).

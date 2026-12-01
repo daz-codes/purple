@@ -233,16 +233,35 @@ module DebriefsHelper
     lessons
   end
 
-  # What the sender said, or would have said, when called back.
+  # How the player checked this message, and what that was worth, one sentence each. Credit is for the
+  # channel and the timing, so it's the same for a genuine message and a phish.
+  def debrief_checks(result)
+    sentences = []
+    if result.called_back?
+      sentences << "You used the contact details in the message. Whoever answers those will say it's fine, genuine or not, " \
+        "so it told you nothing. Use contact details you already have."
+    end
+    if (bookmark = result.settling_bookmark)
+      sentences << "You went to the #{bookmark["name"]} yourself, from your bookmarks. A site you open yourself is the real one, " \
+        "so what's waiting there is the truth."
+    end
+    if result.high_stakes? && result.checked_before_acting?
+      sentences << "You checked through a trusted channel before acting. With this much at stake, that's the right habit, " \
+        "whether the message turns out to be genuine or not."
+    end
+    sentences
+  end
+
+  # What the directory said, or would have said.
   def debrief_verification(result)
     reply = result.message.verify_result.presence or return
 
     if result.checked_first?
       "You checked with someone you already trust: “#{result.reply["check"]}”"
     elsif result.verified?
-      "You called the sender back: “#{reply}”"
+      "You checked using contact details you already had: “#{reply}”"
     elsif result.outcome.in?(%i[ compromised near_miss not_reported reported_wrongly ])
-      "Calling the sender back would have told you: “#{reply}”"
+      "Calling someone from the directory would have told you: “#{reply}”"
     end
   end
 
@@ -264,7 +283,9 @@ module DebriefsHelper
       case action.kind
       when "open_message" then [ "Opened #{subject}", :neutral ]
       when "expand_headers" then [ "Checked the full headers of #{subject}", :neutral ]
-      when "verify_sender" then [ "Called the sender of #{subject} back (+#{action.penalty_seconds} s)", :neutral ]
+      when "verify_sender" then [ "Checked #{subject} using contact details you already had#{check_cost(action)}", :good ]
+      when "call_back" then [ "Used the contact details in #{subject}#{check_cost(action)}", :warn ]
+      when "open_bookmark" then [ "Opened #{tab&.title || "a bookmark"} from your bookmarks, to check #{subject}#{check_cost(action)}", :neutral ]
       when "click_link" then [ "Clicked the link to #{tab_label(tab)} in #{subject}", tab&.trap? ? :warn : :neutral ]
       when "open_attachment" then [ "Clicked the attachment #{tab_label(tab)} from #{subject}", tab&.trap? ? :warn : :neutral ]
       when "close_landing" then [ "Closed #{tab_label(tab)}", tab&.trap? ? :good : :neutral ]
@@ -481,6 +502,10 @@ module DebriefsHelper
       else
         "You started downloading #{tab.file_name} from #{tab.host}, but cancelled it. A close call."
       end
+    end
+
+    def check_cost(action)
+      " (+#{action.penalty_seconds} s)" if action.penalty_seconds.positive?
     end
 
     def tab_label(tab)

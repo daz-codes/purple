@@ -23,6 +23,14 @@ directory:
   - { name: "Sam Okafor", team: "Operations", contact: "Ext 4610" }
   - { name: "HR team", team: "People", contact: "Ext 4120, or the HR portal" }
   - { name: "Priya Shah", team: "Finance", contact: "Ext 4210" }
+bookmarks:
+  - name: "HR portal"
+    url: "https://hr.larkhill.example/"
+    settles: [payroll_run, fake_bank_change, fake_payslip, bank_change_chaser]
+    waiting:
+      - { message: payroll_run, text: "This month's payroll, to approve" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
 
 messages:
   - key: payroll_run

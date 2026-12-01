@@ -22,6 +22,14 @@ directory:
   - { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" }
   - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210" }
   - { name: "Dev Patel", team: "IT, migration lead", contact: "Ext 4412" }
+bookmarks:
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
+    settles: [migration_steps, fake_migration, storage_full, migration_chaser]
+    waiting:
+      - { message: migration_steps, text: "Book a slot for your mailbox move" }
+  - name: "Expenses portal"
+    url: "https://expenses.larkhill.example/"
 
 messages:
   - key: migration_steps

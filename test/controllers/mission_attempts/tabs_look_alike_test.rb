@@ -45,10 +45,12 @@ class MissionAttempts::TabsLookAlikeTest < ActionDispatch::IntegrationTest
       [ opened, browser_html ]
     end
 
-    # Without what's different in every attempt: its token, its persona's details and the CSRF tokens.
+    # Without what's different in every attempt: its token, the open message's opaque ref (in the
+    # bookmarks bar), its persona's details and the CSRF tokens.
     def browser_html
       html = css_select("#mission_browser").to_html
       html = html.gsub(/name="authenticity_token" value="[^"]*"/, "").gsub(@attempt.token, "TOKEN")
+      html = html.gsub(@attempt.message_ref(@attempt.reload.current_tab.message), "REF") if @attempt.reload.current_tab
       @attempt.persona.details.each_value { |value| html = html.gsub(value, "DETAIL") }
       html
     end

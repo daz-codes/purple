@@ -24,6 +24,18 @@ directory:
   - { name: "HR team", team: "People", contact: "Ext 4120, or the HR portal" }
   - { name: "Alex Morgan", team: "Finance, your buddy", contact: "Ext 4231" }
   - { name: "Reception", contact: "Ext 4000. Takes in parcels for everyone" }
+bookmarks:
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
+    settles: [it_welcome, password_expiry, mfa_enrolment, password_final_warning]
+    waiting:
+      - { message: it_welcome, text: "Set up your new account" }
+      - { message: mfa_enrolment, text: "Add your authenticator app" }
+  - name: "HR portal"
+    url: "https://hr.larkhill.example/"
+    settles: [hr_onboarding]
+    waiting:
+      - { message: hr_onboarding, text: "Onboarding form, due today" }
 
 messages:
   - key: it_welcome

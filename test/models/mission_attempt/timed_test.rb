@@ -3,6 +3,7 @@ require "test_helper"
 class MissionAttempt::TimedTest < ActiveSupport::TestCase
   setup do
     travel_to Time.zone.local(2026, 11, 13, 9, 0, 0)
+    missions(:month_end).update!(difficulty: "advanced") # so checking takes time
     @attempt = MissionAttempt.start(user: users(:one), mission: missions(:month_end))
   end
 

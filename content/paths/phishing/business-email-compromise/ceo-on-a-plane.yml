@@ -23,6 +23,25 @@ directory:
   - { name: "Mo Adeyemi", team: "Jordan's assistant", contact: "Ext 4502" }
   - { name: "Facilities", contact: "Ext 4300, or the facilities portal" }
   - { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" }
+bookmarks:
+  - name: "Expenses portal"
+    url: "https://expenses.larkhill.example/"
+    settles: [ceo_handover]
+    waiting:
+      - { message: ceo_handover, text: "Priya's conference claim, to approve" }
+  - name: "Rooms portal"
+    url: "https://rooms.larkhill.example/"
+    settles: [boardroom_portal]
+    waiting:
+      - { message: boardroom_portal, text: "Thursday's board meeting, to rebook" }
+  - name: "Pellow Clarke signing"
+    url: "https://sign.pellowclarke.example/"
+    settles: [pellowclarke_contract, signflow_envelope]
+    waiting:
+      - { message: pellowclarke_contract, text: "Services agreement, to countersign" }
+  - name: "Supplier portal"
+    url: "https://suppliers.larkhill.example/"
+    settles: [pellowclarke_bank_change]
 
 messages:
   - key: ceo_handover

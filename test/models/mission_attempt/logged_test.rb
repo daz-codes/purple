@@ -6,6 +6,8 @@ class MissionAttempt::LoggedTest < ActiveSupport::TestCase
   end
 
   test "every move is logged with what it was done to" do
+    missions(:month_end).update!(difficulty: "advanced")
+    @attempt.reload
     @attempt.expand_headers(messages(:real_invoice))
     @attempt.verify_sender(messages(:real_invoice))
 

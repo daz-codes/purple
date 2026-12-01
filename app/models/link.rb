@@ -61,6 +61,11 @@ class Link < ApplicationRecord
     outcome_bait_landing? || outcome_malware?
   end
 
+  # Whether its page has a button to press.
+  def action_page?
+    landing_template.in?(ACTION_TEMPLATES)
+  end
+
   # Whether its page has somewhere to put the details its message asks for.
   def form?
     landing_template.in?(FORM_TEMPLATES)

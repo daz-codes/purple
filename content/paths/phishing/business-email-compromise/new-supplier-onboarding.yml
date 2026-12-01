@@ -22,6 +22,14 @@ directory:
   - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210" }
   - { name: "Brightwell Services", team: "Supplier", contact: "0117 496 0754, from the signed contract" }
   - { name: "Facilities", team: "Facilities", contact: "Ext 4300" }
+bookmarks:
+  - name: "Supplier portal"
+    url: "https://suppliers.larkhill.example/"
+    settles: [supplier_setup, fake_bank_details, fake_first_invoice, bank_chaser]
+    waiting:
+      - { message: supplier_setup, text: "Brightwell Services, to set up today. Bank details checked by phone" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
 
 messages:
   - key: supplier_setup

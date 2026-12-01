@@ -22,8 +22,11 @@
 #   page that asked for it. (Pages that always ask for the password or the bank account
 #   need it themselves, so no message lists either.)
 #
-# Clearing the inbox in timed mode earns a speed bonus: 20 points for each full 5 minutes under the
-# mission's target time, times the share of messages handled as expected (phishes reported, genuine
+# Checking a message never changes its points, but checking a high-stakes one through a trusted channel
+# before acting on it earns credit in the debrief.
+#
+# Clearing the inbox in timed mode earns a speed bonus: 20 points for every 5 minutes under the
+# mission's target time, counted by the second so one check never costs a whole step, times the share of messages handled as expected (phishes reported, genuine
 # messages done), so rushing through and getting things wrong earns little. Each hint takes its penalty_percent of the maximum score off the total.
 # Total = messages + speed bonus - hints, never below 0. Relaxed mode has no speed bonus and no
 # lateness.
@@ -39,6 +42,10 @@ class MissionAttempt::Scorecard
   # Share of the maximum score needed for each star. Three stars also need no compromise.
   STAR_THRESHOLDS = [ 0.3, 0.6, 0.9 ].freeze
 
+  # Moves that act on a message: pressing a page's button, replying, sharing details, or dealing with it.
+  ACTING_KINDS = %w[ use_portal submit_credentials run_download open_file share_details send_reply
+                     report_message archive_message ].freeze
+
   HintUsed = Data.define(:hint, :penalty)
 
   # What the player did with one message, and what it scored. compromises and near_misses are the
@@ -53,6 +60,35 @@ class MissionAttempt::Scorecard
     def opened? = actions.any?(&:open_message?)
     def verified? = actions.any?(&:verify_sender?)
     def checked_first? = reply&.dig("outcome") == "verify"
+    def called_back? = actions.any?(&:call_back?)
+
+    # Whether getting it wrong could cost something: it asks for details, opens a page with something to
+    # press, or offers a reply that gives something away. Genuine messages count as much as phishes.
+    def high_stakes?
+      message.needs.any? || message.wants.any? || message.links.any?(&:action_page?) ||
+        message.replies.any? { |option| option["outcome"] == "compromise" }
+    end
+
+    # The first bookmarked site opened that could settle this message, if any.
+    def settling_bookmark
+      actions.select(&:open_bookmark?).map { |action| message.mission.bookmark(action.result["bookmark"]) }
+        .find { |bookmark| bookmark && message.key.in?(bookmark["settles"]) }
+    end
+
+    # Checked through a trusted channel (the directory, a site that can settle it, or a reply that checks
+    # first) before doing anything else that counts.
+    def checked_before_acting?
+      checked = actions.index { |action| trusted_check?(action) }
+      return false unless checked
+
+      acted = actions.index { |action| action.kind.in?(ACTING_KINDS) && !trusted_check?(action) }
+      acted.nil? || checked < acted
+    end
+
+    def trusted_check?(action)
+      action.verify_sender? || (action.send_reply? && action.result["outcome"] == "verify") ||
+        (action.open_bookmark? && message.key.in?(message.mission.bookmark(action.result["bookmark"])&.dig("settles") || []))
+    end
     def reported? = actions.any?(&:report_message?)
     def archived? = actions.any?(&:archive_message?)
     def used_portal? = actions.any?(&:use_portal?)
@@ -218,13 +254,16 @@ class MissionAttempt::Scorecard
   # with every message (rather than standing down or leaving it to expire); only a cleared inbox earns the
   # speed bonus.
   # arrivals: the attempt's MissionAttempt::Arrivals, if it has already worked them out.
-  def initialize(mission:, actions:, arrivals: nil, elapsed_seconds: nil, cleared: false, relaxed: false)
+  # tapered: whether the speed bonus counts every second, or (for attempts finished before it did) only
+  # each full 5 minutes.
+  def initialize(mission:, actions:, arrivals: nil, elapsed_seconds: nil, cleared: false, relaxed: false, tapered: true)
     @mission = mission
     @actions = actions
     @arrivals = arrivals
     @elapsed_seconds = elapsed_seconds
     @cleared = cleared
     @relaxed = relaxed
+    @tapered = tapered
   end
 
   attr_reader :elapsed_seconds
@@ -232,6 +271,7 @@ class MissionAttempt::Scorecard
   def mission = @mission
 
   def relaxed? = @relaxed
+  def tapered? = @tapered
   def cleared? = @cleared
 
   def message_points
@@ -241,8 +281,7 @@ class MissionAttempt::Scorecard
   def speed_bonus
     return 0 if relaxed? || !cleared? || elapsed_seconds.nil? || messages.empty?
 
-    blocks = [ (@mission.par_minutes * 60 - elapsed_seconds) / SPEED_BLOCK_SECONDS, 0 ].max
-    (blocks * SPEED_BLOCK_POINTS * accuracy).round
+    (speed_blocks([ @mission.par_minutes * 60 - elapsed_seconds, 0 ].max) * SPEED_BLOCK_POINTS * accuracy).round
   end
 
   # The share of messages handled as expected, from 0 to 1.
@@ -274,7 +313,7 @@ class MissionAttempt::Scorecard
 
   # The most the speed bonus could add: clearing everything correctly in no time.
   def speed_bonus_max
-    relaxed? ? 0 : (@mission.par_minutes * 60 / SPEED_BLOCK_SECONDS) * SPEED_BLOCK_POINTS
+    relaxed? ? 0 : (speed_blocks(@mission.par_minutes * 60) * SPEED_BLOCK_POINTS).round
   end
 
   # What the total is shown out of, so a score can never read as more than its maximum.
@@ -329,6 +368,11 @@ class MissionAttempt::Scorecard
   end
 
   private
+    # How many 5-minute blocks the given seconds make: part-blocks count, unless it's an old attempt.
+    def speed_blocks(seconds)
+      @tapered ? seconds.fdiv(SPEED_BLOCK_SECONDS) : seconds / SPEED_BLOCK_SECONDS
+    end
+
     # Finished attempts supply the read-only content captured when they were judged.
     def mission_messages
       @mission_messages ||= if @mission.association(:messages).loaded?

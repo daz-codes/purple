@@ -5,8 +5,11 @@
 # been removed are dropped, and columns added since take their defaults, so old copies keep loading. A
 # migration that renames a column or changes what one means must also rewrite result_content.
 class MissionAttempt::ContentSnapshot
+  #
+  # It also says how the attempt was scored, so a later change to the rules can't change an old result.
+  # Copies taken before the speed bonus tapered don't say so, and keep its old steps.
   def self.capture(mission)
-    mission.as_json(include: {
+    { "tapered_speed_bonus" => true }.merge mission.as_json(include: {
       track: {}, hints: {}, messages: { include: { links: {}, red_flags: {}, techniques: {} } },
       # The file itself isn't needed to judge or explain the attempt, and isn't JSON.
       intercepts: { except: :file_data }
@@ -15,6 +18,10 @@ class MissionAttempt::ContentSnapshot
 
   def initialize(attributes)
     @attributes = attributes
+  end
+
+  def tapered_speed_bonus?
+    @attributes.fetch("tapered_speed_bonus", false)
   end
 
   def mission

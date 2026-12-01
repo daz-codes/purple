@@ -77,6 +77,23 @@ class Content::ImportTest < ActiveSupport::TestCase
     end
   end
 
+  test "every shipped message with something at stake can be checked through both trusted channels" do
+    Content::Import.new.run
+    Mission.where(slug: shipped_mission_slugs).where.not(kind: "signals").each do |mission|
+      assert_operator mission.bookmarks.size, :>=, 2, "#{mission.slug} needs bookmarks to choose from"
+      settled = mission.bookmarks.flat_map { |bookmark| bookmark["settles"] }
+      waiting = mission.bookmarks.flat_map { |bookmark| bookmark["waiting"].map { |item| item["message"] } }
+
+      mission.messages.each do |message|
+        if message.links.any?(&:action_page?)
+          assert_includes settled, message.key, "#{mission.slug}/#{message.key} needs a bookmark that settles it"
+          assert message.verify_result.present?, "#{mission.slug}/#{message.key} needs a verify_result"
+        end
+        assert_includes waiting, message.key, "#{mission.slug}/#{message.key} must be waiting at a bookmark" if message.expects_act?
+      end
+    end
+  end
+
   test "having an attachment never gives a message away: a mission with a malicious one has a genuine one too" do
     Content::Import.new.run
     missions = Mission.where(slug: shipped_mission_slugs).includes(:messages).select do |mission|
@@ -191,6 +208,33 @@ class Content::ImportTest < ActiveSupport::TestCase
 
     @mission["messages"].first["links"].first.merge!("landing" => "download", "task" => "Run the check").delete("action")
     assert_import_error "needs details, but its download page has no fields to put them in"
+  end
+
+  test "bookmarks get neutral ids, and keep what they settle and have waiting on the server" do
+    @mission["bookmarks"] = [ { "name" => "Supplier portal", "url" => "https://portal.larkhill.example/",
+                                "settles" => %w[ real_invoice fake_invoice ],
+                                "waiting" => [ { "message" => "real_invoice", "text" => "Invoice 4471" } ] },
+                              { "name" => "HR portal", "url" => "https://hr.larkhill.example/" } ]
+    import!
+
+    supplier, hr = Mission.find_by!(slug: "month-end").bookmarks
+    assert_equal({ "id" => "b1", "name" => "Supplier portal", "url" => "https://portal.larkhill.example/", "settles" => %w[ real_invoice fake_invoice ],
+                   "waiting" => [ { "message" => "real_invoice", "text" => "Invoice 4471" } ] }, supplier)
+    assert_equal [ "b2", [], [] ], hr.values_at("id", "settles", "waiting")
+  end
+
+  test "bookmark rules: the real site only, real messages, and only genuine things waiting" do
+    bookmark = { "name" => "Supplier portal", "url" => "https://portal.larkhill.example/", "settles" => %w[ real_invoice fake_invoice ] }
+    { { "url" => "https://larkhill-portal.example.net/" } => "is where a trap goes",
+      { "url" => "http://portal.larkhill.example/" } => "must be a full https:// address",
+      { "url" => "https://portal.bank.com/" } => "url mentions names outside",
+      { "settles" => %w[ nope ] } => "settles: \"nope\" isn't a message",
+      { "waiting" => [ { "message" => "fake_invoice", "text" => "Pay now" } ] } => "is a phish",
+      { "waiting" => [ { "message" => "canteen_news", "text" => "Soup" } ] } => "must be one of the messages this bookmark settles",
+      { "legit" => true } => "unknown key legit" }.each do |change, error|
+      @mission["bookmarks"] = [ bookmark.merge(change) ]
+      assert_import_error error
+    end
   end
 
   test "a genuine page whose button doesn't say what it's for needs a task, and nothing else may have one" do

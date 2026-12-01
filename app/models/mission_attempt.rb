@@ -1,5 +1,6 @@
 # A player's run through a mission. Created on the server with a random token. The player acts on it
-# through the methods its concerns add: read, expand_headers, verify_sender, flag, save_note, send_reply
+# through the methods its concerns add: read, expand_headers, call_back, verify_sender,
+# open_bookmark, flag, save_note, send_reply
 # (including asking why), share_details, visit, open_attachment, close_tab, use_portal,
 # submit_credentials, run_download, report, archive, use_hint and stand_down; in a signals mission,
 # submit_flag (MissionAttempt::Decoding). Each one is logged as an AttemptAction with the time it was made.

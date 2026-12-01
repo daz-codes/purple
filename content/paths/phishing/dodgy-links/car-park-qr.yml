@@ -22,6 +22,15 @@ directory:
   - { name: "Facilities", team: "Facilities", contact: "Ext 4300, or the parking portal" }
   - { name: "Sam Okafor", team: "Operations", contact: "Ext 4610" }
   - { name: "IT service desk", team: "IT", contact: "Ext 4400" }
+bookmarks:
+  - name: "Parking portal"
+    url: "https://parking.larkhill.example/"
+    settles: [permit_text, fake_fine, fine_chaser, qr_sticker, car_park_map]
+    waiting:
+      - { message: permit_text, text: "New permit (free), to register by Friday" }
+      - { message: car_park_map, text: "Car park map, to check" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
 
 messages:
   - key: permit_text

@@ -37,7 +37,10 @@ module MissionAttempt::Finishable
   def scorecard
     return build_scorecard(mission) unless finished? && result_content.present?
 
-    @finished_scorecard ||= build_scorecard(MissionAttempt::ContentSnapshot.new(result_content).mission)
+    @finished_scorecard ||= begin
+      snapshot = MissionAttempt::ContentSnapshot.new(result_content)
+      build_scorecard(snapshot.mission, tapered: snapshot.tapered_speed_bonus?)
+    end
   end
 
   def reload(*)
@@ -46,9 +49,11 @@ module MissionAttempt::Finishable
   end
 
   private
-    def build_scorecard(content)
-      card = content.kind_signals? ? MissionAttempt::InterceptScorecard : MissionAttempt::Scorecard
-      card.new(mission: content, actions:, elapsed_seconds:, cleared: completed?, relaxed:)
+    def build_scorecard(content, tapered: true)
+      options = { mission: content, actions:, elapsed_seconds:, cleared: completed?, relaxed: }
+      return MissionAttempt::InterceptScorecard.new(**options) if content.kind_signals?
+
+      MissionAttempt::Scorecard.new(**options, tapered:)
     end
 
     def finish_if_cleared

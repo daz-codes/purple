@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_01_130001) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_01_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "plpgsql"
@@ -25,7 +25,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_130001) do
     t.integer "penalty_seconds", default: 0, null: false
     t.index ["mission_attempt_id", "id"], name: "index_attempt_actions_on_mission_attempt_id_and_id"
     t.check_constraint "at_seconds >= 0", name: "attempt_actions_at_seconds_non_negative"
-    t.check_constraint "kind::text = ANY (ARRAY['open_message'::character varying, 'expand_headers'::character varying, 'verify_sender'::character varying, 'click_link'::character varying, 'close_landing'::character varying, 'submit_credentials'::character varying, 'open_attachment'::character varying, 'run_download'::character varying, 'use_portal'::character varying, 'report_message'::character varying, 'archive_message'::character varying, 'flag_element'::character varying, 'send_reply'::character varying, 'use_hint'::character varying, 'stand_down'::character varying, 'save_note'::character varying, 'share_details'::character varying, 'ask_why'::character varying, 'submit_flag'::character varying, 'open_file'::character varying]::text[])", name: "attempt_actions_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['open_message'::character varying, 'expand_headers'::character varying, 'verify_sender'::character varying, 'click_link'::character varying, 'close_landing'::character varying, 'submit_credentials'::character varying, 'open_attachment'::character varying, 'run_download'::character varying, 'use_portal'::character varying, 'report_message'::character varying, 'archive_message'::character varying, 'flag_element'::character varying, 'send_reply'::character varying, 'use_hint'::character varying, 'stand_down'::character varying, 'save_note'::character varying, 'share_details'::character varying, 'ask_why'::character varying, 'submit_flag'::character varying, 'open_file'::character varying, 'call_back'::character varying, 'open_bookmark'::character varying]::text[])", name: "attempt_actions_kind"
     t.check_constraint "penalty_seconds >= 0", name: "attempt_actions_penalty_seconds_non_negative"
   end
 
@@ -208,11 +208,13 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_130001) do
     t.integer "par_minutes", default: 10, null: false
     t.jsonb "persona", default: {}, null: false
     t.jsonb "directory", default: [], null: false
+    t.jsonb "bookmarks", default: [], null: false
     t.index ["slug"], name: "index_missions_on_slug", unique: true
     t.index ["track_id"], name: "index_missions_on_track_id"
     t.check_constraint "author_side::text = 'red'::text", name: "missions_author_side"
     t.check_constraint "author_type::text = ANY (ARRAY['system'::character varying, 'player'::character varying]::text[])", name: "missions_author_type"
     t.check_constraint "difficulty::text = ANY (ARRAY['beginner'::character varying, 'intermediate'::character varying, 'advanced'::character varying]::text[])", name: "missions_difficulty"
+    t.check_constraint "jsonb_typeof(bookmarks) = 'array'::text", name: "missions_bookmarks_array"
     t.check_constraint "kind::text = ANY (ARRAY['inbox'::character varying, 'messages'::character varying, 'signals'::character varying]::text[])", name: "missions_kind"
     t.check_constraint "par_minutes > 0", name: "missions_par_minutes_positive"
   end

@@ -1,0 +1,31 @@
+<%# Every way to check a message, offered the same way on every one: nothing here depends on the message,
+    apart from the checks the player has already made and what they heard. %>
+<% cost = attempt.check_penalty %>
+<details class="rounded-lg border border-line" data-testid="checks">
+  <summary class="cursor-pointer px-4 py-2 font-semibold">🔎 Check this</summary>
+  <div class="space-y-3 border-t border-line px-4 py-3 text-sm">
+    <p class="text-ink-muted"><%= cost.zero? ? "Checking costs no time." : "Each check adds #{cost} seconds to your time." %></p>
+    <div class="flex flex-wrap gap-2">
+      <% unless attempt.called_back?(message) %>
+        <%= mission_action_button "Use the contact details in this message", mission_attempt_message_call_back_path(attempt, ref) %>
+      <% end %>
+      <% unless attempt.sender_verified?(message) %>
+        <%= mission_action_button "Call someone from the directory", mission_attempt_message_verification_path(attempt, ref) %>
+      <% end %>
+    </div>
+    <% if attempt.mission.bookmarks.any? %>
+      <p class="font-semibold">Go there yourself, from your bookmarks</p>
+      <div class="flex flex-wrap gap-2"><%= render "mission_attempts/bookmarks", attempt:, message: %></div>
+    <% end %>
+  </div>
+</details>
+<% if attempt.called_back?(message) %>
+  <p class="rounded-lg border border-purple-team/60 bg-purple-team-soft px-4 py-3 text-sm" data-testid="call-back-result">
+    <span class="font-semibold">You used the contact details in this message.</span> <%= attempt.call_back_reply(message) %>
+  </p>
+<% end %>
+<% if attempt.sender_verified?(message) %>
+  <p class="rounded-lg border border-purple-team/60 bg-purple-team-soft px-4 py-3 text-sm" data-testid="verify-result">
+    <span class="font-semibold">You called someone from the directory.</span> <%= attempt.verification_reply(message) %>
+  </p>
+<% end %>

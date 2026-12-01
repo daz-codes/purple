@@ -22,6 +22,15 @@ directory:
   - { name: "Priya Shah", team: "Finance, audit coordinator", contact: "Ext 4210" }
   - { name: "Calder & Wynn", team: "External auditors", contact: "0117 496 0911, from the audit letter" }
   - { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" }
+bookmarks:
+  - name: "Audit portal"
+    url: "https://audit.larkhill.example/"
+    settles: [audit_request, fake_auditor, auditor_chaser]
+    waiting:
+      - { message: audit_request, text: "Bank reconciliations, to upload today" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
+    settles: [fake_it_audit]
 
 messages:
   - key: audit_request

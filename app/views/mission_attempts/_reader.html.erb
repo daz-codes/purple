@@ -41,9 +41,6 @@
         <% unless expanded %>
           <%= mission_action_button "Show full headers", mission_attempt_message_headers_path(attempt, ref) %>
         <% end %>
-        <% unless attempt.sender_verified?(message) %>
-          <%= mission_action_button "Call the sender back", mission_attempt_message_verification_path(attempt, ref) %>
-        <% end %>
         <button type="button" class="btn-ghost aria-pressed:border-red-team aria-pressed:bg-red-team-soft aria-pressed:text-red-team" data-action="flag-mode#toggle" data-flag-mode-target="toggle"
                 aria-pressed="<%= flag_mode && !note_mode ? "true" : "false" %>">🚩 Flag red flags</button>
         <button type="button" class="btn-ghost aria-pressed:border-purple-team aria-pressed:bg-purple-team-soft aria-pressed:text-purple-team" data-action="flag-mode#toggleNotes" data-flag-mode-target="noteToggle"
@@ -53,7 +50,7 @@
       </div>
 
       <%= render "mission_attempts/reader/flagging", attempt:, message:, ref:, flags:, notes:, flag_mode:, note_mode: %>
-      <%= render "mission_attempts/reader/verification", attempt:, message: %>
+      <div class="mt-4 space-y-3"><%= render "mission_attempts/reader/checks", attempt:, message:, ref: %></div>
     </header>
 
     <%# Links post only their neutral key (l1, l2…) to this URL; the server decides what opens. %>

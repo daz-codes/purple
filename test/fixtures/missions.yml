@@ -11,6 +11,10 @@ month_end:
   learning_summary: Check where links go.
   persona: <%= { name: "Robin Ashby", role: "Accounts payable clerk", staff_prefix: "LH", security_question: "Name of the office dog?" }.to_json %>
   directory: <%= [ { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" } ].to_json %>
+  bookmarks: <%= [ { id: "b1", name: "Supplier portal", url: "https://portal.larkhill.example/", settles: %w[ real_invoice fake_invoice ],
+                     waiting: [ { message: "real_invoice", text: "Invoice 4471, to approve" },
+                                { message: "supplier_thanks", text: "A note from Tidemark" } ] },
+                   { id: "b2", name: "HR portal", url: "https://hr.larkhill.example/", settles: [], waiting: [] } ].to_json %>
 
 site_visit:
   track: basics

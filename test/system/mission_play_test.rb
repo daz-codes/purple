@@ -4,6 +4,65 @@ require "application_system_test_case"
 # portal) and a newsletter. The fake invoice arrives once one message is dealt with; the supplier's
 # thank-you once the real invoice is.
 class MissionPlayTest < ApplicationSystemTestCase
+  setup do
+    missions(:month_end).update!(difficulty: "advanced") # so checking takes time
+  end
+
+  test "check a message each way: its own contact details, the directory, and the real site from a bookmark" do
+    sign_in users(:one)
+    visit mission_path(missions(:month_end))
+    click_on "Start mission"
+    within("#mission_inbox") { click_on "Invoice ready" }
+    within("#mission_reader") { assert_selector "h2", text: "Invoice ready" }
+    find("summary", text: "Check this").click
+    assert_text "Each check adds 30 seconds to your time."
+    assert_accessible
+    assert_no_answers
+
+    click_on "Use the contact details in this message"
+    assert_selector "[data-testid=call-back-result]", text: /#{Regexp.union(MissionAttempt::Verifiable::REASSURANCES)}/
+
+    find("summary", text: "Check this").click
+    click_on "Call someone from the directory"
+    assert_selector "[data-testid=verify-result]", text: "Tidemark confirm they sent it."
+
+    find("summary", text: "Check this").click
+    click_on "⭐ Supplier portal"
+    within("dialog") do
+      assert_selector "[data-testid=address-bar]", text: "https://portal.larkhill.example/"
+      assert_selector "[data-testid=waiting]", text: "Invoice 4471, to approve"
+      assert_no_text "A note from Tidemark"
+    end
+    assert_accessible
+    assert_no_answers
+
+    # The bookmarks are in the browser too.
+    within("dialog") do
+      click_on "⭐ HR portal"
+      assert_selector "[data-testid=address-bar]", text: "https://hr.larkhill.example/"
+      assert_text "Nothing's waiting for you here."
+    end
+    assert_no_answers
+    within("dialog") { click_on "Close tab" }
+    assert_no_selector "dialog"
+
+    within("#mission_reader") do
+      find(".fake-link", text: "Review").click
+    end
+    within("dialog") do
+      click_on "Approve invoice"
+      assert_text "that's been submitted"
+      click_on "Close tab"
+    end
+    accept_confirm { click_on "Stand down" }
+
+    assert_selector "[data-testid=debrief-checks]", text: "You checked through a trusted channel before acting."
+    assert_selector "[data-testid=debrief-checks]", text: "You went to the Supplier portal yourself"
+    assert_selector "[data-testid=debrief-checks]", text: "it told you nothing"
+    assert_equal 4 * 30, MissionAttempt.sole.penalty_seconds
+    assert_accessible
+  end
+
   test "deal with every message: approve the invoice, archive what needs nothing, report the phish" do
     sign_in users(:one)
     visit mission_path(missions(:month_end))
@@ -63,7 +122,8 @@ class MissionPlayTest < ApplicationSystemTestCase
       click_on "Show full headers"
       assert_text "accounts@tidemark-billing.example"
       assert_text "nw.payments@freemail.test"
-      click_on "Call the sender back"
+      find("summary", text: "Check this").click
+      click_on "Call someone from the directory"
       assert_selector "[data-testid=verify-result]", text: "Tidemark haven't changed their bank details."
       click_on "Report phishing"
     end
@@ -82,9 +142,9 @@ class MissionPlayTest < ApplicationSystemTestCase
     assert_selector "[data-testid=debrief-headline]",
       text: "You reported 1 of 1 phish, dealt with 3 of 3 genuine messages, and spotted 0 of 2 red flags."
 
-    # The call-back was instant on screen, but cost 30 seconds of the mission's time.
+    # The call was instant on screen, but cost 30 seconds of the mission's time.
     find("summary", text: "Your mission, move by move").click
-    assert_selector "[data-testid=debrief-timeline]", text: "Called the sender of “URGENT invoice” back (+30 s)"
+    assert_selector "[data-testid=debrief-timeline]", text: "Checked “URGENT invoice” using contact details you already had (+30 s)"
     assert_operator MissionAttempt.sole.elapsed_seconds, :>=, 30
   end
 end

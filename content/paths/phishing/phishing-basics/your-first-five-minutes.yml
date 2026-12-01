@@ -24,6 +24,15 @@ directory:
   - { name: "Morgan Lee", team: "Training", contact: "Ext 4105" }
   - { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" }
   - { name: "Larkhill Social Club", team: "Social", contact: "The intranet events page" }
+bookmarks:
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
+    settles: [training_portal, fake_registration, registration_chaser]
+    waiting:
+      - { message: training_portal, text: "Register your training account" }
+  - name: "Intranet"
+    url: "https://intranet.larkhill.example/"
+    settles: [prize_draw]
 
 messages:
   - key: welcome

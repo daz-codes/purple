@@ -22,6 +22,16 @@ directory:
   - { name: "Larkhill travel desk", team: "Travel", contact: "Ext 4350, or the travel portal" }
   - { name: "Jamie Cole", team: "Finance", contact: "Ext 4215" }
   - { name: "IT service desk", team: "IT", contact: "Ext 4400" }
+bookmarks:
+  - name: "Travel portal"
+    url: "https://travel.larkhill.example/"
+    settles: [hotel_checkin, fake_booking, booking_chaser, conference_badge]
+    waiting:
+      - { message: hotel_checkin, text: "Quayside Hotel: booking confirmed, ready to check in" }
+      - { message: conference_badge, text: "Conference badge, to collect" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
+    settles: [wifi_chat]
 
 messages:
   - key: hotel_checkin

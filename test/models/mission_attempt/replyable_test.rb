@@ -18,13 +18,15 @@ class MissionAttempt::ReplyableTest < ActiveSupport::TestCase
     assert @attempt.open?, "replying doesn't deal with the message: archiving does"
   end
 
-  test "checking with the service desk gets the trusted answer and, like a call-back, adds 30 seconds" do
+  test "checking with the service desk gets the trusted answer, and costs the same as any other check" do
+    missions(:site_visit).update!(difficulty: "intermediate")
+    @attempt.reload
     bring_the_chat
     @attempt.send_reply(messages(:it_chat), "r3")
 
-    assert_equal 30, @attempt.actions.last.penalty_seconds
+    assert_equal 15, @attempt.actions.last.penalty_seconds
     assert_equal "The IT service desk says that isn't them.", @attempt.sent_reply(messages(:it_chat))["check"]
-    assert_not @attempt.sender_verified?(messages(:it_chat)), "it isn't calling the sender back"
+    assert_not @attempt.sender_verified?(messages(:it_chat)), "it isn't calling someone from the directory"
   end
 
   test "a reply's score doesn't change when the content is re-imported" do

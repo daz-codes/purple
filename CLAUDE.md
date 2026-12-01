@@ -57,14 +57,16 @@ Rails connects over the default socket, so that doesn't matter for the app.
 ## Game rules that must never be broken
 
 - **The server is the single source of truth.** Every game action (open message, expand headers,
-  verify, click link, use a portal, submit credentials, reply, ask why, flag, save a note, share details,
-  report, archive, use hint, stand down) is a POST that the server records as an `AttemptAction`, stamped with the attempt's elapsed time
-  (real time plus penalties, measured only on the server). The client never computes the score, the
+  check (use the message's contact details, call the directory, open a bookmark), click link, use a
+  portal, submit credentials, reply, ask why, flag, save a note, share details, report, archive, use
+  hint, stand down) is a POST that the server records as an `AttemptAction`, stamped with the attempt's
+  elapsed time (real time plus penalties, measured only on the server). The client never computes the score, the
   time, what arrives next or the outcome.
 - **Never send hidden answers to the browser** before the debrief: no `legit` flags, what a message
-  expects or is worth, arrival triggers, red flags or their quotes, which earlier message a red flag
-  contradicts or a question's answer was in, link, attachment or reply outcomes, what a message
-  needs or wants, detail sensitivities, which details a message holds or whether a note matches one,
+  expects or is worth, arrival triggers, what a bookmark settles or which message something waiting
+  there is about, link tasks, red flags or their quotes, which earlier message a red flag contradicts
+  or a question's answer was in, link, attachment or reply outcomes, what a message needs or wants,
+  detail sensitivities, which details a message holds or whether a note matches one,
   or technique tags in HTML, data attributes, JSON or Turbo Streams. System tests assert this. (A page
   the player opened shows a field for each detail it asks for, the same way on genuine and lookalike
   pages.)

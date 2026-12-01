@@ -9,7 +9,7 @@
 #   ask_why:    "Why do you need this?". Not the reply itself: the sender answers, and the player can
 #               still reply, share details or report it.
 #   verify:     the player checks with someone they already trust first, and gets the message's
-#               verify_result. Like a call-back, it adds 30 seconds to the attempt's time.
+#               verify_result. It costs the same time as any other check.
 # The player only ever sees the reply's text and the answers that come back.
 #
 # The send_reply action keeps a copy of the reply as it was sent (its text, outcome, response and any
@@ -36,7 +36,7 @@ module MissionAttempt::Replyable
       result = reply.slice("id", "text", "outcome", "response")
       checks = reply["outcome"] == "verify"
       result["check"] = message.verify_result.presence || MissionAttempt::Verifiable::NO_ANSWER if checks
-      record :send_reply, message:, result:, penalty: checks ? MissionAttempt::Timed::CALL_PENALTY : 0
+      record :send_reply, message:, result:, penalty: checks ? check_penalty : 0
     end
   end
 

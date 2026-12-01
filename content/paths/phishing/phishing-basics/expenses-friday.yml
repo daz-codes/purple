@@ -23,6 +23,14 @@ directory:
   - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210" }
   - { name: "Expenses team", team: "Finance operations", contact: "Ext 4230, or the expenses portal" }
   - { name: "Jamie Cole", team: "Finance", contact: "Ext 4215" }
+bookmarks:
+  - name: "Expenses portal"
+    url: "https://expenses.larkhill.example/"
+    settles: [claim_reminder, claim_rejected, rejected_chaser]
+    waiting:
+      - { message: claim_reminder, text: "Draft claim: training trip, £86.40" }
+  - name: "HR portal"
+    url: "https://hr.larkhill.example/"
 
 messages:
   - key: claim_reminder

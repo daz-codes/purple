@@ -85,6 +85,19 @@ class DebriefsHelperTest < ActionView::TestCase
       "needed you to “Approve invoice #4471” through its link"
   end
 
+  test "checks say what each channel was worth, and credit checking a high-stakes message first" do
+    called = result("real_invoice", action("call_back", "real_invoice"), action("use_portal", "real_invoice"))
+    assert_equal 1, debrief_checks(called).size
+    assert_includes debrief_checks(called).first, "it told you nothing"
+
+    opened = result("real_invoice", action("open_bookmark", "real_invoice", result: { "bookmark" => "b1" }), action("use_portal", "real_invoice"))
+    assert_includes debrief_checks(opened).join, "You went to the Supplier portal yourself"
+    assert_includes debrief_checks(opened).join, "You checked through a trusted channel before acting"
+
+    irrelevant = result("real_invoice", action("open_bookmark", "real_invoice", result: { "bookmark" => "b2" }), action("use_portal", "real_invoice"))
+    assert_empty debrief_checks(irrelevant)
+  end
+
   test "an urgent message done late says how long it took" do
     result = result("real_invoice", action("use_portal", "real_invoice", at: 13 * 60 + 5))
 
@@ -133,7 +146,7 @@ class DebriefsHelperTest < ActionView::TestCase
   test "the timeline describes each move with its time, and marks the ones that mattered" do
     card = scorecard
     assert_equal [ 65, "Reported “URGENT invoice”", :good ], debrief_timeline_entry(action("report_message", "fake_invoice", at: 65), card)
-    assert_equal [ 70, "Called the sender of “Invoice ready” back (+30 s)", :neutral ],
+    assert_equal [ 70, "Checked “Invoice ready” using contact details you already had (+30 s)", :good ],
       debrief_timeline_entry(action("verify_sender", "real_invoice", at: 70, penalty: 30), card)
     assert_equal [ 5, "Archived “Invoice ready”", :warn ], debrief_timeline_entry(archive("real_invoice", at: 5), card)
     assert_equal "1:05", debrief_clock(65)

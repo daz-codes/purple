@@ -1,4 +1,4 @@
-# The page open in the in-game browser: a link the player clicked, or an attachment they opened.
+# The page open in the in-game browser: a link the player clicked, or an attachment or bookmark they opened.
 # Built from the action that opened it, so it's never stored separately from the log.
 #
 # #landing picks the page the server renders, and says only what it looks like. Whether it's a trap
@@ -6,7 +6,7 @@
 class MissionAttempt::Tab
   attr_reader :message, :source
 
-  # source: { "link" => "l1" } or { "attachment" => "a1" }, as recorded in the action's result.
+  # source: { "link" => "l1" }, { "attachment" => "a1" } or { "bookmark" => "b1" }, as recorded in the action's result.
   # submitted: the page's button (sign in, or the portal's action) has been pressed.
   def initialize(message:, source:, submitted: false)
     @message = message
@@ -28,12 +28,18 @@ class MissionAttempt::Tab
     message.attachment(source["attachment"])
   end
 
+  def bookmark
+    message.mission.bookmark(source["bookmark"])
+  end
+
   def landing
     if link
       link.landing_template
     elsif attachment
       # Every attachment asks before it opens, whatever it turns out to be.
       "download"
+    elsif bookmark
+      "bookmark"
     end
   end
 
@@ -64,9 +70,10 @@ class MissionAttempt::Tab
     other.present? && other.message == message && other.source == source
   end
 
-  # What the address bar shows: where the link really goes. Attachments open locally, so they have none.
+  # What the address bar shows: where the link or bookmark really goes. Attachments open locally, so they
+  # have none.
   def address
-    link&.actual_url
+    link ? link.actual_url : bookmark&.dig("url")
   end
 
   def host
@@ -80,7 +87,7 @@ class MissionAttempt::Tab
   end
 
   def title
-    attachment ? attachment["name"] : host
+    attachment&.dig("name") || bookmark&.dig("name") || host
   end
 
   # The file a download offers: the attachment's name, or the last part of the link's path.

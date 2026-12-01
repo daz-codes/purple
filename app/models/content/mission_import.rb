@@ -2,12 +2,12 @@ module Content
   # Validates one mission YAML file and upserts it (and its messages, links, red flags and hints) by key, deleting children that are no longer in the file. Runs inside the importer's
   # transaction, so any error leaves the database untouched.
   class MissionImport
-    include PrivateDetails, StoryLinks
+    include PrivateDetails, StoryLinks, Bookmarks
 
     MISSION_KEYS = %i[ slug title kind difficulty par_minutes position published briefing
-                     learning_summary persona directory messages intercepts hints ].freeze
+                     learning_summary persona directory bookmarks messages intercepts hints ].freeze
     # A signals mission is a queue of intercepts (Content::InterceptImport): no messages, persona or directory.
-    MESSAGE_MISSION_ONLY = %i[ persona directory messages ].freeze
+    MESSAGE_MISSION_ONLY = %i[ persona directory bookmarks messages ].freeze
     PERSONA_KEYS = %i[ name role staff_prefix security_question ].freeze
     DIRECTORY_KEYS = %i[ name team contact ].freeze
     MESSAGE_KEYS = %i[ key channel arrives legit imitates expects points urgent_within_minutes techniques from_name
@@ -80,6 +80,7 @@ module Content
         check_imitations_arrive_with_their_genuine_message
         check_phishes_have_follow_ups_too
         check_private_details
+        import_bookmarks
         check_lazy_play_doesnt_pay
       end
 

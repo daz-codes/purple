@@ -100,13 +100,44 @@ class MissionAttempt::ScorecardTest < ActiveSupport::TestCase
     assert_equal 0, card.message_result_for("real_invoice").flag_points
   end
 
-  test "clearing the inbox earns 20 for each full 5 minutes under par, in timed mode only" do
-    assert_equal 40, scorecard(*careful_play, elapsed: 0, cleared: true).speed_bonus
-    assert_equal 20, scorecard(*careful_play, elapsed: 299, cleared: true).speed_bonus
-    assert_equal 20, scorecard(*careful_play, elapsed: 300, cleared: true).speed_bonus
-    assert_equal 0, scorecard(*careful_play, elapsed: 301, cleared: true).speed_bonus
+  test "clearing the inbox earns 20 for every 5 minutes under par, tapering by the second, in timed mode only" do
+    bonuses = [ 0, 299, 300, 301, 330, 600, 601 ].map { |elapsed| scorecard(*careful_play, elapsed:, cleared: true).speed_bonus }
+    assert_equal [ 40, 20, 20, 20, 18, 0, 0 ], bonuses
     assert_equal 0, scorecard(*careful_play, elapsed: 0, cleared: false).speed_bonus, "standing down isn't fast"
     assert_equal 0, scorecard(*careful_play, elapsed: 0, cleared: true, relaxed: true).speed_bonus
+  end
+
+  test "one check costs at most 2 points of speed bonus, wherever it falls" do
+    (0..570).each do |elapsed|
+      before, after = [ elapsed, elapsed + 30 ].map { |seconds| scorecard(*careful_play, elapsed: seconds, cleared: true).speed_bonus }
+      assert_operator before - after, :<=, 2, "at #{elapsed} s"
+    end
+  end
+
+  test "attempts finished before the bonus tapered keep their old steps" do
+    old = ->(elapsed) { MissionAttempt::Scorecard.new(mission: @mission, actions: careful_play, elapsed_seconds: elapsed, cleared: true, tapered: false) }
+
+    assert_equal [ 40, 20, 20, 0 ], [ 0, 299, 300, 301 ].map { |elapsed| old.(elapsed).speed_bonus }
+    assert_equal 40, old.(0).speed_bonus_max
+  end
+
+  test "checking through a trusted channel before acting counts, on a genuine message or a phish" do
+    settles = { "bookmark" => "b1" }
+    { real_invoice: "use_portal", fake_invoice: "report_message" }.each do |key, act|
+      { [ action("verify_sender", key.to_s) ] => true,
+        [ action("open_bookmark", key.to_s, result: settles) ] => true,
+        [ action("open_bookmark", key.to_s, result: { "bookmark" => "b2" }) ] => false,
+        [ action("call_back", key.to_s) ] => false, [] => false }.each do |checks, counts|
+        before = scorecard(archive("newsletter"), *checks, action(act, key.to_s)).message_result_for(key.to_s)
+        after = scorecard(archive("newsletter"), action(act, key.to_s), *checks).message_result_for(key.to_s)
+
+        assert before.high_stakes?
+        assert_equal counts, before.checked_before_acting?, "#{key}: #{checks.map(&:kind)}"
+        assert_not after.checked_before_acting?, "#{key}: too late"
+        assert_equal scorecard(archive("newsletter"), action(act, key.to_s)).message_result_for(key.to_s).points, before.points
+      end
+    end
+    assert_not scorecard.message_result_for("newsletter").high_stakes?
   end
 
   test "stars ignore the speed bonus, and the score is shown out of the best possible including it" do

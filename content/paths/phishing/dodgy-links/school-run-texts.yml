@@ -22,6 +22,20 @@ directory:
   - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210, mobile 07700 900210" }
   - { name: "IT service desk", team: "IT", contact: "Ext 4400" }
   - { name: "Fernhill Bank", team: "Your bank", contact: "The Fernhill Bank app" }
+bookmarks:
+  - name: "Security portal"
+    url: "https://security.larkhill.example/"
+    settles: [office_access, fake_pass, pass_chaser]
+    waiting:
+      - { message: office_access, text: "New building pass, to activate before 10am" }
+  - name: "Kestrel Primary clubs"
+    url: "https://clubs.kestrelprimary.example/"
+    settles: [club_booking]
+    waiting:
+      - { message: club_booking, text: "Art club: one Year 4 place to book" }
+  - name: "Fernhill Bank"
+    url: "https://fernhillbank.example/"
+    settles: [fake_bank]
 
 messages:
   - key: office_access

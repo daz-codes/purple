@@ -59,7 +59,7 @@
         <% end %>
       <% end %>
 
-      <%= render "mission_attempts/reader/verification", attempt:, message: %>
+      <%= render "mission_attempts/reader/checks", attempt:, message:, ref: %>
       <%= render "mission_attempts/reader/details", attempt:, message:, ref: %>
       <%= render "mission_attempts/reader/flagging", attempt:, message:, ref:, flags:, notes:, flag_mode:, note_mode:,
             parts: "Tap the sender or a link to flag it." %>
@@ -78,9 +78,6 @@
       <% end %>
 
       <div class="flex flex-wrap gap-2 text-sm">
-        <% unless attempt.sender_verified?(message) %>
-          <%= mission_action_button "Call the sender back", mission_attempt_message_verification_path(attempt, ref) %>
-        <% end %>
         <button type="button" class="btn-ghost aria-pressed:border-red-team aria-pressed:bg-red-team-soft aria-pressed:text-red-team" data-action="flag-mode#toggle" data-flag-mode-target="toggle"
                 aria-pressed="<%= flag_mode && !note_mode ? "true" : "false" %>">🚩 Flag red flags</button>
         <button type="button" class="btn-ghost aria-pressed:border-purple-team aria-pressed:bg-purple-team-soft aria-pressed:text-purple-team" data-action="flag-mode#toggleNotes" data-flag-mode-target="noteToggle"
