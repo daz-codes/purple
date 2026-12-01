@@ -63,7 +63,7 @@ messages:
     legit: false
     imitates: training_portal
     wants: [staff_number]
-    techniques: [lookalike_domain, urgency_pretext, malicious_link, credential_harvest]
+    techniques: [lookalike_domain, urgency_pretext, malicious_link]
     from_name: "Larkhill IT Service Desk"
     from_address: "servicedesk@larkhill-it.example.net"
     to_address: "you@larkhill.example"
@@ -72,7 +72,7 @@ messages:
       <p>Your training account will be deleted unless you register in the next 10 minutes.</p>
       <p>Enter your staff number here: <a href="https://larkhill-it.example.net/register">https://itportal.larkhill.example/training/register</a></p>
     links:
-      - { match: "larkhill-it.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "larkhill-it.example.net", outcome: bait_landing, landing: portal, action: "Register my training account" }
     verify_result: "The IT service desk: \"That isn't us. Nothing gets deleted, and we only use itportal.larkhill.example.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
@@ -113,8 +113,10 @@ messages:
     body_html: |
       <p>Congratulations, you've been picked to win a £100 voucher as a new starter!</p>
       <p>Sign in with your Larkhill account to claim it: <a href="https://larkhill-rewards.example.org/claim">Claim my voucher</a></p>
+      <p>See what past winners said on our <a href="https://larkhill-rewards.example.org/news">news page</a>.</p>
     links:
-      - { match: "larkhill-rewards.example.org", outcome: bait_landing, landing: sign_in }
+      - { match: "larkhill-rewards.example.org/news", outcome: harmless, landing: article }
+      - { match: "larkhill-rewards.example.org/claim", outcome: bait_landing, landing: sign_in }
     verify_result: "The social club: \"We don't run prize draws, and we'd never ask you to sign in.\""
     red_flags:
       - { key: webmail, anchor: from, points: 10, label: "Display name doesn't match the address",

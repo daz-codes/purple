@@ -21,6 +21,7 @@ persona:
 directory:
   - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210" }
   - { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" }
+  - { name: "Facilities", team: "Facilities", contact: "Ext 4300, or the facilities portal" }
   - { name: "HR team", team: "People", contact: "Ext 4120, or the HR portal" }
 
 messages:
@@ -29,27 +30,26 @@ messages:
     legit: true
     expects: act
     points: 40
-    needs: [staff_number]
     from_name: "Larkhill IT Bot"
     from_address: "it-bot@larkhill.example"
     body_html: |
-      <p>Hi! Your home laptop needs its monthly health check. Run it from the IT portal with your staff number: <a href="https://itportal.larkhill.example/health">Run my health check</a>. The IT bot will never ask for your password.</p>
+      <p>Hi! Your home laptop needs its monthly health check. Download the signed checker from the IT portal and open it: <a href="https://itportal.larkhill.example/health/HealthCheck.msi">Get the health check</a>. The IT bot will never ask for your password.</p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, landing: portal, action: "Run my laptop health check" }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: download }
     verify_result: "The service desk confirms the IT bot runs monthly checks."
 
   - key: fake_it_bot
     channel: chat
     legit: false
     imitates: laptop_check
-    wants: [staff_number]
+    wants: [password, staff_number]
     techniques: [it_support_pretext, display_name_spoof, credential_harvest]
     from_name: "Larkhill IT Support Bot"
     from_address: "it.support.bot@freemail.test"
     body_html: |
       <p>Your laptop failed its health check. Re-enter your password and staff number here to fix it: <a href="https://larkhill-it-fix.example.net">larkhill-it-fix.example.net</a></p>
     links:
-      - { match: "larkhill-it-fix.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "larkhill-it-fix.example.net", outcome: bait_landing, landing: portal, action: "Fix my laptop" }
     verify_result: "The service desk: \"That's an external account, not our bot.\""
     red_flags:
       - { key: external, anchor: from, points: 10, label: "An external chat account",
@@ -68,6 +68,20 @@ messages:
     body_html: |
       <p>Morning all! Stand-up is at 9:45 today instead of 9:30. No need to reply.</p>
     verify_result: "Priya is your team lead."
+
+  - key: headset_order
+    channel: chat
+    legit: true
+    expects: act
+    points: 30
+    needs: [staff_number]
+    from_name: "Larkhill Facilities"
+    from_address: "facilities@larkhill.example"
+    body_html: |
+      <p>Hello! Your new headset is ready to order. Confirm it with your staff number and we'll post it to you: <a href="https://facilities.larkhill.example/headsets">Order my headset</a></p>
+    links:
+      - { match: "facilities.larkhill.example", outcome: portal, landing: portal, action: "Order my headset" }
+    verify_result: "Facilities confirms everyone working from home can order a headset."
 
   - key: jamie_chat
     channel: chat
@@ -90,13 +104,13 @@ messages:
     channel: chat
     arrives: { after_handled: 2 }
     legit: false
-    techniques: [display_name_spoof, payment_change_pretext, credential_harvest]
+    techniques: [display_name_spoof, payment_change_pretext, malware_download]
     from_name: "HR Team"
     from_address: "larkhill.hr@freemail.test"
     body_html: |
-      <p>Hi, we're updating payroll records. Can you confirm your bank details using this form? <a href="https://hr-records.example.org/larkhill">hr-records.example.org/larkhill</a></p>
+      <p>Hi, we're updating payroll records. Can you confirm your bank details using this form? <a href="https://hr-records.example.org/Payroll_Form.xlsm">hr-records.example.org/Payroll_Form.xlsm</a></p>
     links:
-      - { match: "hr-records.example.org", outcome: bait_landing, landing: sign_in }
+      - { match: "hr-records.example.org", outcome: malware, landing: download }
     verify_result: "HR: \"We don't collect bank details in chat. You change them yourself on the HR portal.\""
     red_flags:
       - { key: external, anchor: from, points: 10, label: "An external chat account",

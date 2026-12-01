@@ -233,8 +233,10 @@ The importer enforces these rules:
   reply; and every `internal` detail a phish wants is needed by a genuine message, and the other way round.
 - **Lazy play never pays:** reporting everything, archiving everything, standing down at once, and
   flagging every sentence then reporting everything must each score below one star
-  (`Mission::LazyPlay`). In a mission that asks for details, so must sharing everything with everyone and
-  sharing whatever's asked, and sharing nothing must earn fewer stars than careful play.
+  (`Mission::LazyPlay`). So must judging messages only by what their pages look like, whichever looks the
+  player trusts, so give each genuine page a fake that looks the same. In a mission that asks for details,
+  so must sharing everything with everyone and sharing whatever's asked, and sharing nothing must earn
+  fewer stars than careful play.
 - Every mission has at least one phishing message.
 
 ## Deployment

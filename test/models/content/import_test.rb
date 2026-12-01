@@ -45,6 +45,38 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert shipped.joins(:techniques).exists?(techniques: { key: "mfa_fatigue" }), "a mission needs an MFA-fatigue run"
   end
 
+  test "what a page looks like never gives a link away: genuine and phishing messages both use every look" do
+    Content::Import.new.run
+    links = Link.joins(message: :mission).where(missions: { slug: shipped_mission_slugs })
+    genuine, phishing = [ true, false ].map { |legit| links.where(messages: { legit: }) }
+
+    assert_equal Link::LANDING_TEMPLATES.sort, genuine.distinct.pluck(:landing_template).sort, "looks used by genuine messages"
+    assert_equal Link::LANDING_TEMPLATES.sort, phishing.distinct.pluck(:landing_template).sort, "looks used by phishing messages"
+    traps = phishing.select(&:trap?).map(&:landing_template).uniq
+    assert_equal Link::ACTION_TEMPLATES.sort, traps.sort, "looks used by traps"
+  end
+
+  test "judging the page alone never earns a star in a shipped mission, whichever looks are trusted" do
+    Content::Import.new.run
+    Mission.where(slug: shipped_mission_slugs).where.not(kind: "signals").each do |mission|
+      card = Mission::LazyPlay.new(mission).scorecard(:judge_the_page)
+      assert_equal 0, card.stars, "#{mission.slug} scores #{card.total} of #{card.total_max}"
+    end
+  end
+
+  test "a phish's techniques say what its pages really do, since the debrief teaches from them" do
+    Content::Import.new.run
+    phishes = Message.where(legit: false).joins(:mission).where(missions: { slug: shipped_mission_slugs }).includes(:links, :techniques, :mission)
+
+    phishes.each do |message|
+      techniques = message.techniques.map(&:key)
+      traps = message.links.select(&:trap?)
+      takes_password = "password".in?(message.wants) || traps.any? { |link| link.required_detail == "password" }
+      assert_equal takes_password, "credential_harvest".in?(techniques), "#{message.mission.slug}/#{message.key}: credential_harvest"
+      assert_includes techniques, "malware_download", "#{message.mission.slug}/#{message.key}" if traps.any?(&:outcome_malware?)
+    end
+  end
+
   test "having an attachment never gives a message away: a mission with a malicious one has a genuine one too" do
     Content::Import.new.run
     missions = Mission.where(slug: shipped_mission_slugs).includes(:messages).select do |mission|
@@ -98,7 +130,7 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert_equal [ "act", 40, 10, true ], [ real.expects, real.points, real.urgent_within_minutes, real.arrives_at_start? ]
     assert_equal [ "portal", "portal", "Approve invoice" ], real.links.sole.then { |link| [ link.outcome, link.landing_template, link.portal_action ] }
     assert_equal [ nil, 0, 1 ], [ fake.expects, fake.points, fake.arrives_after_handled ]
-    assert_equal "sign_in", fake.links.sole.landing_template
+    assert_equal "portal", fake.links.sole.landing_template
     assert_equal %w[ lookalike_domain ], fake.techniques.pluck(:key)
     assert_equal [ [ "l1", nil, nil ], [ "from", nil, nil ], [ "p1", 0, 16 ] ], fake.red_flags.reorder(:key).pluck(:anchor, :quote_start, :quote_end)
     assert_includes fake.body_html, %(data-link-key="l1")
@@ -127,6 +159,7 @@ class Content::ImportTest < ActiveSupport::TestCase
   end
 
   test "a mission with a sign-in page needs a persona, whose password no message lists as a need" do
+    @mission["messages"].last["links"].first.merge!("landing" => "sign_in").delete("action")
     @mission["messages"].first["needs"] = %w[ password ]
     assert_import_error "leave it out of needs"
 
@@ -150,8 +183,18 @@ class Content::ImportTest < ActiveSupport::TestCase
     end
   end
 
+  test "a genuine message that needs details must have a page with fields for them" do
+    @mission["messages"].first["needs"] = %w[ staff_number ]
+    @mission["messages"].last["wants"] = %w[ staff_number ]
+    assert_nothing_raised { import! }
+
+    @mission["messages"].first["links"].first.merge!("landing" => "download").delete("action")
+    assert_import_error "needs details, but its download page has no fields to put them in"
+  end
+
   test "page text rules: exactly the template's text, fiction only, and no real commands" do
     link = @mission["messages"].last["links"].first
+    link.merge!("landing" => "sign_in").delete("action")
     link["page"] = { "payee" => "Tidemark" }
     assert_import_error "page can't be set when landing is sign_in"
 
@@ -254,6 +297,7 @@ class Content::ImportTest < ActiveSupport::TestCase
   end
 
   test "arrivals: after a count, or after another message, with phishes following up too" do
+    @mission["messages"].first["points"] = 100 # so neither trusting nor reporting every portal pays
     @mission["messages"] << newsletter.merge("arrives" => { "after" => "real_invoice" })
     @mission["messages"] << @mission["messages"][2].deep_dup.merge("key" => "fake_chaser", "arrives" => { "after" => "fake_invoice" })
     import!
@@ -287,6 +331,7 @@ class Content::ImportTest < ActiveSupport::TestCase
 
   test "a question can follow its answer through a chain of after: triggers, or be answered by a phish if it comes last" do
     with_story(@mission)
+    @mission["messages"].first["points"] = 200 # so reporting everything with a link doesn't pay
     @mission["messages"][1]["arrives"] = { "after" => "real_invoice" }
     @mission["messages"].last["arrives"] = { "after" => "canteen_news" }
     @mission["messages"][2]["red_flags"].last.delete("contradicts")
@@ -420,7 +465,7 @@ class Content::ImportTest < ActiveSupport::TestCase
       "a legit message with a bait link" => [ ->(s) { s["messages"].first["links"].first.merge!("outcome" => "bait_landing").delete("action") },
                                               /outcome must be one of portal, harmless for legitimate messages/ ],
       "a portal without its button" => [ ->(s) { s["messages"].first["links"].first.delete("action") }, /action is required when landing is portal/ ],
-      "a button on a link that isn't a portal" => [ ->(s) { s["messages"].last["links"].first["action"] = "Sign in" },
+      "a button on a link that isn't a portal" => [ ->(s) { s["messages"].last["links"].first["landing"] = "sign_in" },
                                                     /action can only be set when landing is portal/ ],
       "expects act with no portal" => [ ->(s) { s["messages"].first["links"].first.merge!("outcome" => "harmless", "landing" => "article").delete("action") },
                                         /expects: act needs exactly one portal link to act on \(found 0\)/ ],
@@ -962,7 +1007,7 @@ class Content::ImportTest < ActiveSupport::TestCase
             "subject" => "URGENT invoice",
             "body_html" => %(<p>Please pay today. Our bank details have changed.</p>) +
               %(<p><a href="https://larkhill-portal.example.net/login">https://portal.larkhill.example/invoices/4471</a></p>),
-            "links" => [ { "match" => "larkhill-portal.example.net", "outcome" => "bait_landing", "landing" => "sign_in" } ],
+            "links" => [ { "match" => "larkhill-portal.example.net", "outcome" => "bait_landing", "landing" => "portal", "action" => "Approve invoice" } ],
             "red_flags" => [
               { "key" => "lookalike", "anchor" => "from", "points" => 10, "label" => "Lookalike",
                 "explanation" => "tidemark-billing.example is not tidemark.example." },

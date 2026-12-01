@@ -47,7 +47,7 @@ messages:
     legit: false
     imitates: supplier_setup
     wants: [staff_number]
-    techniques: [lookalike_domain, payment_change_pretext, malicious_link, credential_harvest]
+    techniques: [lookalike_domain, payment_change_pretext, malicious_link]
     from_name: "Brightwell Services"
     from_address: "accounts@brightwell-services.example.net"
     to_address: "you@larkhill.example"
@@ -56,7 +56,7 @@ messages:
       <p>Welcome aboard! Please use the bank details on the attached page for all payments to us, not the ones in your portal.</p>
       <p><a href="https://brightwell-services.example.net/larkhill/bank">See our bank details</a></p>
     links:
-      - { match: "brightwell-services.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "brightwell-services.example.net", outcome: bait_landing, landing: portal, action: "Use these bank details" }
     verify_result: "Brightwell (on the contract number): \"We didn't send that. Our details are the ones in your portal.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Unverified sender domain",

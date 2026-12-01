@@ -71,6 +71,9 @@ class Content::MissionImport
               node.error!("#{page_only.join(", ")} can only be needed on a portal page (expects: act): secrets never go in a message")
             end
             node.error!("a message that needs details must expect act or reply") if message.expects_archive?
+            if message.expects_act? && (link = message.links.find(&:outcome_portal?)) && !link.form?
+              node.error!("needs details, but its #{link.landing_template} page has no fields to put them in")
+            end
             node.error!("needs details by reply, so it needs replies (the Send details box sits with them)") if message.expects_reply? && message.replies.empty?
           elsif message.replies.empty? && message.links.none?(&:form?)
             node.error!("wants details, so it needs replies, or a link to a page with fields to give them on")

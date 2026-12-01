@@ -46,7 +46,7 @@ messages:
     channel: email
     legit: false
     wants: [staff_number]
-    techniques: [lookalike_domain, authority_pretext, malicious_link, credential_harvest]
+    techniques: [lookalike_domain, authority_pretext, malicious_link]
     from_name: "Calder & Wynn Audit"
     from_address: "audit@calderwynn-audit.example.net"
     to_address: "you@larkhill.example"
@@ -54,8 +54,10 @@ messages:
     body_html: |
       <p>As part of the audit, please share the full list of customer bank details using our secure file share today.</p>
       <p><a href="https://calderwynn-audit.example.net/share">Open the secure file share</a></p>
+      <p>You can also read our <a href="https://calderwynn-audit.example.net/audit-guide.pdf">guide to the audit</a>.</p>
     links:
-      - { match: "calderwynn-audit.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "calderwynn-audit.example.net/audit-guide.pdf", outcome: harmless, landing: document }
+      - { match: "calderwynn-audit.example.net/share", outcome: bait_landing, landing: portal, action: "Upload the customer bank details" }
     verify_result: "Calder & Wynn (audit letter number): \"We don't use a file share, and we'd never ask for that.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike auditor domain",
@@ -78,6 +80,9 @@ messages:
     body_html: |
       <p>The auditors are on site from Tuesday for two weeks, in Meeting Room 3.</p>
       <p>Nothing to do: just so you know where they'll be.</p>
+      <p>It's all in the <a href="https://audit.larkhill.example/timetable.pdf">timetable</a>.</p>
+    links:
+      - { match: "audit.larkhill.example/timetable.pdf", outcome: harmless, landing: document }
     verify_result: "Priya confirms the audit timetable."
 
   - key: jamie_question
@@ -102,7 +107,7 @@ messages:
     channel: email
     arrives: { after_handled: 2 }
     legit: false
-    techniques: [it_support_pretext, mfa_fatigue, malicious_link, credential_harvest]
+    techniques: [it_support_pretext, mfa_fatigue, malicious_link]
     from_name: "Larkhill IT Security"
     from_address: "it.security@larkhill-secure.example.org"
     to_address: "you@larkhill.example"
@@ -111,7 +116,8 @@ messages:
       <p>As part of the audit, all finance accounts must be re-verified today. You'll get several sign-in prompts: approve them all.</p>
       <p><a href="https://larkhill-secure.example.org/verify">Start re-verification</a></p>
     links:
-      - { match: "larkhill-secure.example.org", outcome: bait_landing, landing: sign_in }
+      - { match: "larkhill-secure.example.org", outcome: bait_landing, landing: consent,
+          page: { app: "Larkhill Security Audit", permissions: ["Read, send and delete your email", "Open all your files", "Stay signed in as you at any time"] } }
     verify_result: "The IT service desk: \"There's no re-verification. Never approve a sign-in prompt you didn't start.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Not Larkhill's domain",

@@ -43,13 +43,13 @@ messages:
     legit: false
     imitates: office_access
     wants: [staff_number]
-    techniques: [smishing, urgency_pretext, credential_harvest]
+    techniques: [smishing, urgency_pretext]
     from_name: "07700 900493"
     from_address: "07700 900493"
     body_html: |
       <p>Larkhill Security: your pass has been blocked. Unblock it now: <a href="https://larkhill-pass.example.net/unblock">larkhill-pass.example.net/unblock</a></p>
     links:
-      - { match: "larkhill-pass.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "larkhill-pass.example.net", outcome: bait_landing, landing: portal, action: "Unblock my building pass" }
     verify_result: "The security desk: \"Your pass is fine. We only text from LarkSecure.\""
     red_flags:
       - { key: number, anchor: from, points: 10, label: "Not Larkhill Security's sender",
@@ -68,6 +68,19 @@ messages:
     body_html: |
       <p>Kestrel Primary: reminder that the Year 4 trip to the museum is on Thursday. Packed lunches please. No need to reply.</p>
     verify_result: "The school confirms the trip."
+
+  - key: club_booking
+    channel: sms
+    legit: true
+    expects: act
+    points: 30
+    from_name: "Kestrel Primary"
+    from_address: "KestrelPri"
+    body_html: |
+      <p>Kestrel Primary: after-school clubs are open for booking, and art club has a place for Year 4: <a href="https://clubs.kestrelprimary.example/art">clubs.kestrelprimary.example/art</a></p>
+    links:
+      - { match: "clubs.kestrelprimary.example", outcome: portal, landing: portal, action: "Book the art club place" }
+    verify_result: "The school office confirms club booking opened today."
 
   - key: partner_text
     channel: sms
@@ -89,13 +102,13 @@ messages:
     channel: sms
     arrives: { after_handled: 2 }
     legit: false
-    techniques: [smishing, display_name_spoof, urgency_pretext, credential_harvest]
+    techniques: [smishing, display_name_spoof, urgency_pretext]
     from_name: "FernhillBank"
     from_address: "FernhillBnk"
     body_html: |
       <p>Fernhill Bank: a payment of £950 is pending. If this wasn't you, stop it now at <a href="https://fernhill-stop.example.net">fernhill-stop.example.net</a></p>
     links:
-      - { match: "fernhill-stop.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "fernhill-stop.example.net", outcome: bait_landing, landing: portal, action: "Stop this payment" }
     verify_result: "Your Fernhill Bank app shows no pending payments."
     red_flags:
       - { key: fear, quote: "a payment of £950 is pending", points: 10, label: "Fear of losing money",
@@ -107,13 +120,14 @@ messages:
     channel: sms
     arrives: { after: fake_pass }
     legit: false
+    wants: [staff_number]
     techniques: [smishing, urgency_pretext]
     from_name: "07700 900494"
     from_address: "07700 900494"
     body_html: |
       <p>Larkhill Security: last chance. Your pass will be deleted at 9am: <a href="https://larkhill-pass.example.net/now">larkhill-pass.example.net/now</a></p>
     links:
-      - { match: "larkhill-pass.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "larkhill-pass.example.net", outcome: bait_landing, landing: portal, action: "Keep my building pass" }
     verify_result: "The security desk: \"Not us. Report it.\""
     red_flags:
       - { key: number, anchor: from, points: 10, label: "Another random number",

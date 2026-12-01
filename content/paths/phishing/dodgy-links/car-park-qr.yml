@@ -43,13 +43,13 @@ messages:
     legit: false
     imitates: permit_text
     wants: [staff_number]
-    techniques: [smishing, qr_lure, urgency_pretext, credential_harvest]
+    techniques: [smishing, qr_lure, urgency_pretext]
     from_name: "ParkSafe"
     from_address: "ParkSafe"
     body_html: |
       <p>ParkSafe: your car was parked without a valid permit. Pay the £60 fine within 24 hours to avoid court: <a href="https://parksafe-fines.example.net/pay">parksafe-fines.example.net/pay</a></p>
     links:
-      - { match: "parksafe-fines.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "parksafe-fines.example.net", outcome: bait_landing, landing: portal, action: "Pay the £60 fine" }
     verify_result: "Facilities: \"There are no fines. Permits are free and registration runs until Friday.\""
     red_flags:
       - { key: unknown_sender, anchor: from, points: 10, label: "Not Larkhill's car park",
@@ -70,6 +70,19 @@ messages:
     body_html: |
       <p>Larkhill Facilities: the top level of the car park is closed on Wednesday for resurfacing. No need to reply.</p>
     verify_result: "Facilities confirms the closure."
+
+  - key: car_park_map
+    channel: sms
+    legit: true
+    expects: act
+    points: 30
+    from_name: "Larkhill Facilities"
+    from_address: "LarkFacil"
+    body_html: |
+      <p>Larkhill Facilities: please check where you can park while the top level is closed. Sign in to see the map: <a href="https://parking.larkhill.example/map">parking.larkhill.example/map</a></p>
+    links:
+      - { match: "parking.larkhill.example", outcome: portal, landing: sign_in }
+    verify_result: "Facilities confirms the map is on the parking portal."
 
   - key: sam_text
     channel: sms
@@ -115,7 +128,7 @@ messages:
     body_html: |
       <p>ParkSafe: your fine has doubled to £120. Pay today: <a href="https://parksafe-fines.example.net/now">parksafe-fines.example.net/now</a></p>
     links:
-      - { match: "parksafe-fines.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "parksafe-fines.example.net", outcome: bait_landing, landing: portal, action: "Pay the £120 fine" }
     verify_result: "Facilities: \"Still no fines. Report it.\""
     red_flags:
       - { key: unknown_sender, anchor: from, points: 10, label: "Same fake sender",

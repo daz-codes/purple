@@ -82,11 +82,11 @@ messages:
     to_address: "all-staff@larkhill.example"
     subject: "Room bookings have moved: please rebook"
     body_html: |
-      <p>From today, all meeting rooms are booked through the new rooms portal. Bookings in the old system have been cancelled.</p>
+      <p>From today, all meeting rooms are booked through the new rooms portal. Sign in with your staff number to use it. Bookings in the old system have been cancelled.</p>
       <p>If you look after the boardroom diary, please rebook Thursday's board meeting (10am to midday) today.</p>
       <p><a href="https://rooms.larkhill.example/book?room=boardroom">Rebook the boardroom</a></p>
     links:
-      - { match: "rooms.larkhill.example", outcome: portal, landing: portal, action: "Book the boardroom for Thursday" }
+      - { match: "rooms.larkhill.example", outcome: portal, landing: sign_in }
     needs: [staff_number]
     verify_result: "Facilities confirms the new rooms portal went live today, and old bookings need redoing."
 
@@ -161,7 +161,7 @@ messages:
     channel: email
     arrives: { after: pellowclarke_contract }
     legit: false
-    techniques: [compromised_supplier, reply_to_mismatch, payment_change_pretext, malicious_link, credential_harvest]
+    techniques: [compromised_supplier, reply_to_mismatch, payment_change_pretext, malicious_link]
     from_name: "Pellow Clarke Accounts"
     from_address: "accounts@pellowclarke.example"
     reply_to: "pellowclarke.accounts@freemail.test"
@@ -172,7 +172,7 @@ messages:
       <p>Please confirm the change in our supplier portal today so the first invoice isn't delayed.</p>
       <p><a href="https://pellowclarke-remittance.example.net/confirm">Confirm new bank details</a></p>
     links:
-      - { match: "pellowclarke-remittance.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "pellowclarke-remittance.example.net", outcome: bait_landing, landing: portal, action: "Confirm the new bank details" }
     wants: [staff_number]
     verify_result: "Pellow Clarke's finance team (on the number in your supplier file): \"Our bank hasn't changed. Our mailbox may have been hacked.\""
     red_flags:

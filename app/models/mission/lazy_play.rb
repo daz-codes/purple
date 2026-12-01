@@ -8,10 +8,16 @@
 # it requests) must also score below one star; sharing nothing at all must earn fewer stars than
 # careful play, so refusing everything never works either.
 #
+# It's also played by someone who judges each message only by the page it opens (judge_the_page): they
+# trust some looks and not others, give each page they trust what it asks for and press its button, and
+# report any message with a page they don't. A message with nothing to open tells them nothing, so it's
+# archived. Every way of choosing which looks to trust is tried, and the best must score below one star,
+# so no rule about what pages look like can stand in for reading the message and the address.
+#
 # Lazy play is scored at its best: in timed mode, as fast as possible (a cleared inbox in no time
 # earns the most speed bonus there is).
 class Mission::LazyPlay
-  STRATEGIES = %i[ report_everything archive_everything stand_down_at_once flag_every_sentence_then_report ].freeze
+  STRATEGIES = %i[ report_everything archive_everything stand_down_at_once flag_every_sentence_then_report judge_the_page ].freeze
   DETAIL_STRATEGIES = %i[ share_everything_with_everyone share_whatever_asked ].freeze
 
   def initialize(mission)
@@ -33,6 +39,8 @@ class Mission::LazyPlay
   end
 
   def scorecard(strategy)
+    return judging_the_page if strategy == :judge_the_page
+
     actions = case strategy
     when :stand_down_at_once then [ action("stand_down", nil) ]
     when :share_nothing then careful_actions(share: false)
@@ -66,7 +74,7 @@ class Mission::LazyPlay
             actions.concat(share(message, details))
             actions.concat(careful_moves(message, share: false))
           elsif message.phish?
-            actions.concat(share(message, message.wants.filter_map { |key| detail(key) }))
+            actions.concat(share(message, asked_for(message)))
             actions << action("archive_message", message)
           else
             actions.concat(careful_moves(message))
@@ -74,6 +82,41 @@ class Mission::LazyPlay
         end
       end
       actions
+    end
+
+    # The best score from any choice of looks to trust.
+    def judging_the_page
+      looks = @messages.flat_map { |message| tabs(message).map(&:landing) }.uniq & Link::ACTION_TEMPLATES
+      choices = (0..looks.size).flat_map { |size| looks.combination(size).to_a }
+      choices.map { |trusted| score(judging(trusted), cleared: true) }.max_by { |card| [ card.stars, card.total ] }
+    end
+
+    def judging(trusted)
+      actions = []
+      until (pending = pending(actions)).empty?
+        pending.each do |message|
+          pages = tabs(message).select { |tab| tab.landing.in?(Link::ACTION_TEMPLATES) }
+          if pages.all? { |tab| tab.landing.in?(trusted) }
+            pages.each { |tab| actions.concat(press(tab)) }
+            actions << action("archive_message", message)
+          else
+            actions << action("report_message", message)
+          end
+        end
+      end
+      actions
+    end
+
+    # Every page a message can open: its links, then its attachments.
+    def tabs(message)
+      sources = message.links.map { |link| { "link" => link.key } } + message.attachments.map { |attachment| { "attachment" => attachment["id"] } }
+      sources.map { |source| MissionAttempt::Tab.new(message:, source:) }
+    end
+
+    # Giving a page everything it asks for, and pressing its button.
+    def press(tab)
+      given = tab.fields.any? ? [ share_action(tab.message, tab.fields, "via" => "page", "page" => tab.source) ] : []
+      given + [ action(tab.press_kind, tab.message, result: tab.source) ]
     end
 
     def deal_with_everything(strategy)
@@ -117,8 +160,17 @@ class Mission::LazyPlay
       end
       return [] unless via
 
+      [ share_action(message, given, { "via" => via, "page" => ({ "link" => form.key } if form) }.compact) ]
+    end
+
+    def share_action(message, given, how)
       shared = given.map { |detail| { "chip" => detail.key, "label" => detail.label, "detail" => detail.key, "sensitivity" => detail.sensitivity } }
-      [ action("share_details", message, result: { "via" => via, "page" => ({ "link" => form.key } if form), "shared" => shared }.compact) ]
+      action("share_details", message, result: how.merge("shared" => shared))
+    end
+
+    # What a phish asks for: the details it wants, and any its page always asks for (the password).
+    def asked_for(message)
+      (message.wants + message.links.filter_map(&:required_detail)).uniq.filter_map { |key| detail(key) }
     end
 
     def details

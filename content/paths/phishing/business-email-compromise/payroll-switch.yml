@@ -41,14 +41,14 @@ messages:
       <p>Staff change their bank details themselves on the HR portal. We never change them because of an email.</p>
       <p><a href="https://hr.larkhill.example/payroll/approve">Review and approve payroll</a></p>
     links:
-      - { match: "hr.larkhill.example", outcome: portal, landing: portal, action: "Approve payroll for 214 people" }
+      - { match: "hr.larkhill.example", outcome: portal, landing: popup, page: { address: "https://login.larkhill.example/" } }
     verify_result: "HR confirms payroll is waiting for your approval."
 
   - key: fake_bank_change
     channel: email
     legit: false
     wants: [staff_number]
-    techniques: [display_name_spoof, payment_change_pretext, malicious_link, credential_harvest]
+    techniques: [display_name_spoof, payment_change_pretext, malicious_link]
     from_name: "Sam Okafor"
     from_address: "sam.okafor.home@freemail.test"
     to_address: "you@larkhill.example"
@@ -57,7 +57,7 @@ messages:
       <p>Hi, I've switched banks. Can you change my salary to my new account before Friday? I'm locked out of the HR portal.</p>
       <p>I've put the details here: <a href="https://my-bank-details.example.org/sam">My new bank details</a></p>
     links:
-      - { match: "my-bank-details.example.org", outcome: bait_landing, landing: sign_in }
+      - { match: "my-bank-details.example.org", outcome: bait_landing, landing: portal, action: "Update Sam's salary account" }
     verify_result: "Sam (on Ext 4610): \"I haven't changed banks. That isn't me.\""
     red_flags:
       - { key: personal, anchor: from, points: 10, label: "Personal address, not Sam's work one",
@@ -113,7 +113,7 @@ messages:
       <p>Your payslip is ready to view. Sign in to see it.</p>
       <p><a href="https://larkhill-pay.example.net/payslip">View my payslip</a></p>
     links:
-      - { match: "larkhill-pay.example.net", outcome: bait_landing, landing: sign_in }
+      - { match: "larkhill-pay.example.net", outcome: bait_landing, landing: popup, page: { address: "https://login.larkhill.example/" } }
     verify_result: "HR: \"Payslips are on the HR portal. We don't email links to them.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike domain",
