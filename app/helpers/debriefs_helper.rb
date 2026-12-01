@@ -269,6 +269,17 @@ module DebriefsHelper
       "“#{message.suggestion}” #{lesson} #{advice}"
   end
 
+  # The Workshop target that best teaches how to build a phish like this one: the one whose cards share
+  # the most of its techniques, or on a tie, the one for this mission.
+  def debrief_workshop_target(message)
+    @workshop_targets ||= Target.published.in_order.includes(options: :technique).to_a
+    used = message.techniques.map(&:key)
+    shared = ->(target) { (target.options.map { |option| option.technique.key } & used).size }
+
+    best = @workshop_targets.max_by { |target| [ shared.(target), target.mission_id == message.mission_id ? 1 : 0, -target.position ] }
+    best if best && shared.(best).positive?
+  end
+
   # How the player checked this message, and what that was worth, one sentence each. Credit is for the
   # channel and the timing, so it's the same for a genuine message and a phish.
   def debrief_checks(result)

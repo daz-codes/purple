@@ -19,7 +19,11 @@
       <span class="text-3xl"><%= debrief_stars(scorecard.stars) %></span>
       <p class="font-semibold" data-testid="debrief-headline"><%= debrief_headline(scorecard) %></p>
     </div>
-    <%= render "shared/xp_earned", source: attempt %>
+    <% if attempt.practice? %>
+      <p class="mt-4 text-sm text-ink-muted" data-testid="practice-note">This was a practice round against your own email, so there's no XP.</p>
+    <% else %>
+      <%= render "shared/xp_earned", source: attempt %>
+    <% end %>
 
     <dl class="mt-6 grid gap-4 sm:grid-cols-3">
       <div class="rounded-xl border border-purple-team/60 bg-purple-team-soft p-4">
@@ -72,6 +76,13 @@
     <% end %>
   </section>
 
+  <% if attempt.practice? %>
+    <section class="card border-purple-team/60" aria-labelledby="stopping-move-heading">
+      <h2 id="stopping-move-heading" class="text-xl font-bold">What would have stopped your email</h2>
+      <p class="mt-2" data-testid="stopping-move"><%= attempt.stopping_move %>.</p>
+    </section>
+  <% end %>
+
   <% if mission.asks_for_details? %>
     <% red_knows = debrief_red_knows(scorecard, mission) %>
     <section class="card <%= red_knows.any? ? "border-red-team/60" : "border-safe/60" %>" aria-labelledby="red-knows-heading" data-testid="red-knows">
@@ -123,7 +134,12 @@
     <p class="mt-2"><%= mission.learning_summary %></p>
 
     <div class="mt-6 flex flex-wrap gap-3">
-      <%= button_to "Play again", mission_attempts_path(mission), class: "btn-blue" %>
+      <% if attempt.practice? %>
+        <%= button_to "Practise again", red_campaign_practice_rounds_path(attempt.red_campaign), class: "btn-blue" %>
+        <%= link_to "Back to your campaign", attempt.red_campaign, class: "btn-ghost" %>
+      <% else %>
+        <%= button_to "Play again", mission_attempts_path(mission), class: "btn-blue" %>
+      <% end %>
       <%= link_to "Back to #{mission.track.title}", mission.track, class: "btn-ghost" %>
     </div>
   </section>

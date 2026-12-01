@@ -88,6 +88,18 @@ spot the lure or payload (a near miss), or be fooled. Red scores +40 per bot foo
 miss and +1 per unit of budget left. The balance rules are tests on the shipped content
 (`test/models/red_campaign/balance_test.rb`).
 
+Every card has a `beaten_by:`, the move that defeats it ("Calling Tidemark on the number in the supplier
+file"). It's stored with each bot's result at launch: for the card that gave the email away or, if the
+bot was fooled, the one it was likeliest to spot. Each phish in a Blue debrief links to the target that
+best teaches how to build one like it.
+
+**Your attack, from the other side** (`RedCampaign::Practisable`) is a Blue practice round with the
+player's own email among the target mission's genuine ones. It's only practice: never scored, no XP,
+streak, badges or unlocks. It opens once the player has finished that mission, as its debrief shows
+which emails are genuine. For this, each lure card has what it delivers, either `url:` or
+`file: { name, type, size }`, and a sender's text is written `Name <address>`, with
+`, replies to <address>` if it needs it. A test builds the email for every set of shipped cards.
+
 ## Progression
 
 Each side has its own XP and level. Finishing your first scored attempt at a mission earns its score as

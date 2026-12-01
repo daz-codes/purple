@@ -69,13 +69,13 @@ module MissionAttempt::Finishable
 
       self.status = status
       self.completed_at = Time.current
-      self.result_content = MissionAttempt::ContentSnapshot.capture(mission)
+      self.result_content = practice? ? practice_content : MissionAttempt::ContentSnapshot.capture(mission)
       update! scored: !timed_out? && first_scored_attempt?, score: scorecard.total
     end
 
     # XP (from M8) is only for confirmed players' first finished attempt at each mission. One that expired
     # because the player walked away doesn't use it up.
     def first_scored_attempt?
-      user.earns_xp? && !user.mission_attempts.scored.where.not(id:).exists?(mission_id:)
+      !practice? && user.earns_xp? && !user.mission_attempts.scored.where.not(id:).exists?(mission_id:)
     end
 end

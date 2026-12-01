@@ -49,5 +49,46 @@ class WorkshopTest < ApplicationSystemTestCase
     assert_text "Careful Carol"
     assert_text "Your playbook, and how Blue beats it"
     assert_text "Confirm bank changes by phone."
+    assert_selector "[data-testid=beaten-by]", text: /Checking the .+\./, count: 2
+    assert_selector "[data-testid=practice]", text: "Finish Month-end to play Blue against your own email."
+    # The bots' results fade in, so check their contrast once they have.
+    evaluate_async_script("Promise.all(document.getAnimations().map((animation) => animation.finished)).then(() => arguments[0]())")
+    assert_accessible
+
+    # Once the mission's been finished, play Blue against the same email.
+    MissionAttempt.start(user: users(:one), mission: missions(:month_end)).stand_down
+    xp = users(:one).reload.xp_total
+    refresh
+    click_on "Play against your email"
+    assert_selector "#mission_status", text: "PRACTICE ROUND: NO XP"
+    within("#mission_inbox") do
+      assert_text "Invoice ready"
+      assert_no_text "URGENT invoice"
+      click_on "New bank details"
+    end
+    within("#mission_reader") do
+      assert_selector "h2", text: "New bank details"
+      assert_text "Our bank details have changed."
+      find(".fake-link", text: "Open the link").click
+    end
+    within("dialog") do
+      assert_selector "[data-testid=address-bar]", text: "https://portal.tidemark-billing.example/4471"
+      assert_no_answers
+      click_on "Close tab"
+    end
+    assert_no_selector "dialog"
+    assert_accessible
+    within("#mission_reader") { click_on "Report phishing" }
+    within("#mission_inbox") { assert_text "Reported (1)" }
+    assert_no_answers
+    accept_confirm { click_on "Stand down" }
+
+    assert_selector "[data-testid=practice-note]", text: "there's no XP"
+    assert_selector "[data-testid=stopping-move]", text: /Checking the .+\./
+    assert_link "Learn to build one like this in the Workshop: Month-end at Larkhill"
+    assert_accessible
+    assert_equal xp, users(:one).reload.xp_total
+    click_on "Back to your campaign"
+    assert_selector "h2", text: "What the bots did"
   end
 end

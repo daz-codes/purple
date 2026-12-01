@@ -9,7 +9,8 @@ module MissionAttemptScoped
 
   private
     def set_attempt
-      @attempt = Current.user.mission_attempts.includes(mission: :track).find_by!(token: params[:mission_attempt_token] || params[:token])
+      # Practice rounds too, which Current.user.mission_attempts leaves out.
+      @attempt = MissionAttempt.where(user: Current.user).includes(mission: :track).find_by!(token: params[:mission_attempt_token] || params[:token])
       @attempt.expire_if_stale
     end
 end

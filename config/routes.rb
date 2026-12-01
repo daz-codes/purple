@@ -32,6 +32,7 @@ Rails.application.routes.draw do
     scope module: :red_campaigns do
       resources :choices, param: :option_id, only: %i[ create destroy ]
       resource :launch, only: :create
+      resources :practice_rounds, only: :create
     end
   end
 

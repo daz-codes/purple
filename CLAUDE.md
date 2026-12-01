@@ -81,6 +81,9 @@ Rails connects over the default socket, so that doesn't matter for the app.
 - Anti-cheat: attempts are created server-side with a random token; actions must reference an open
   attempt owned by the current user; XP only for the first scored attempt per mission/target; actions on
   a finished or expired attempt are rejected.
+- A practice round (`MissionAttempt::Practisable`) is never scored and counts towards nothing.
+  `User#mission_attempts` leaves them out, so count attempts through it, never `MissionAttempt` directly.
+  It shows genuine emails from its target's mission, so it only opens once that mission has been finished.
 
 ## Security (this is a security product — be exemplary)
 

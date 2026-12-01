@@ -4,12 +4,15 @@ module Content
   #
   #   slug, title, mission (the Blue mission whose company it targets), budget, position, published,
   #   recon_brief, and cards: one list per slot (pretext, sender, lure, payload, timing), each card
-  #   { key, technique, label, text, relevance (0-3), extra_cost }, and pretexts also a subject.
+  #   { key, technique, label, text, beaten_by, relevance (0-3), extra_cost }. Pretexts also have a
+  #   subject, and lures what they deliver in a practice round: a url, or a file { name, type, size }.
+  #   A sender's text is written Name <address>, with ", replies to <address>" if it needs it.
   #
   # Every card's text is fictional, and each card's technique must belong to its slot.
   class TargetImport
     TARGET_KEYS = %i[ slug title mission budget position published recon_brief cards ].freeze
-    CARD_KEYS = %i[ key technique label subject text relevance extra_cost ].freeze
+    CARD_KEYS = %i[ key technique label subject text relevance extra_cost beaten_by url file ].freeze
+    FILE_KEYS = %i[ name type size ].freeze
     MIN_CARDS_PER_SLOT = 2
 
     def initialize(node, missions:, techniques:)
@@ -78,15 +81,57 @@ module Content
         relevance = node.optional(:relevance, Integer, default: 0)
         node.error!("relevance must be from 0 to 3") unless relevance.between?(0, 3)
 
+        delivers = delivers_for(node, category)
+        text = node.check_fictional!(:text, node.required(:text))
+        check_sender(node, text) if category == "sender"
+
         card = @target.options.find_or_initialize_by(key: node.required(:key))
         node.saving do
-          card.update!(category:, technique:, position:, relevance:,
+          card.update!(category:, technique:, position:, relevance:, delivers:,
+            beaten_by: node.check_fictional!(:beaten_by, node.required(:beaten_by)),
             label: node.check_fictional!(:label, node.required(:label)),
             subject: subject && node.check_fictional!(:subject, subject),
-            rendered_value: node.check_fictional!(:text, node.required(:text)),
+            rendered_value: text,
             extra_cost: node.optional(:extra_cost, Integer, default: 0))
         end
         card
+      end
+
+      # What a lure delivers when Red plays Blue against it: a link or a file, never both.
+      def delivers_for(node, category)
+        given = %i[ url file ].select { |key| node.key?(key) }
+        unless category == "lure"
+          node.error!("#{given.to_sentence} can only be on a lure") if given.any?
+          return {}
+        end
+        node.error!("a lure needs what it delivers: a url or a file, not both") unless given.size == 1
+
+        given == [ :url ] ? { "url" => delivered_url(node) } : { "file" => delivered_file(node.child(:file)) }
+      end
+
+      def delivered_url(node)
+        url = node.check_fictional!(:url, node.required(:url))
+        return url if url.start_with?("https://") && ReservedNames.reserved_url?(url) && !url.match?(/xn--/i)
+
+        node.error!("url must be a full https:// address on a reserved fictional domain")
+      end
+
+      def delivered_file(node)
+        node.allow_only!(*FILE_KEYS)
+        type = node.required(:type)
+        node.check_characters!(:type, type)
+        { "name" => node.check_fictional!(:name, node.required(:name)), "type" => type,
+          "size" => node.check_fictional!(:size, node.required(:size)) }
+      end
+
+      # In a practice round, the sender becomes a real message's headers.
+      def check_sender(node, text)
+        sender = RedCampaign::Email.parse_sender(text) or
+          node.error!("a sender's text must be written Name <address>, with \", replies to <address>\" if it needs it")
+
+        sender.values_at(:address, :reply_to).compact.each do |address|
+          node.error!("#{address} isn't a fictional email address") unless ReservedNames.reserved_email?(address)
+        end
       end
 
       def check_a_full_set_fits_the_budget

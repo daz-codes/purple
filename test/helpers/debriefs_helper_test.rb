@@ -114,6 +114,15 @@ class DebriefsHelperTest < ActionView::TestCase
     assert_match(/“invoiceexe\.pdf” was really a \.exe file.+You flagged it: well spotted\./, name)
   end
 
+  test "a phish links to the Workshop target that shares the most of its techniques" do
+    assert_equal targets(:month_end_target), debrief_workshop_target(messages(:fake_invoice))
+
+    other = Target.create!(slug: "other", title: "Other", recon_brief: "x", budget: 9, position: 0, published: true, mission: missions(:site_visit))
+    assert_equal targets(:month_end_target), debrief_workshop_target(messages(:fake_invoice)), "the list is only loaded once"
+    @workshop_targets = [ other ]
+    assert_nil debrief_workshop_target(messages(:fake_invoice)), "it shares none"
+  end
+
   test "an urgent message done late says how long it took" do
     result = result("real_invoice", action("use_portal", "real_invoice", at: 13 * 60 + 5))
 

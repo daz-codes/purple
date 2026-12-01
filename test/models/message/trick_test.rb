@@ -63,6 +63,12 @@ class Message::TrickTest < ActiveSupport::TestCase
     assert name.flagged_by?(RedFlag.new(anchor: "a1"))
   end
 
+  test "previews don't run paragraphs together" do
+    @message.body_html = Content::MessageBody.new("<p>One.</p><ul><li>Two</li><li>Three</li></ul><p>Four<br>Five</p>").html
+
+    assert_equal "One. Two Three Four Five", @message.preview
+  end
+
   test "previews leave hidden text out" do
     assert_equal "Please read this. Thanks.", @message.preview
   end

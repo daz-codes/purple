@@ -28,7 +28,8 @@ class Mission::LazyPlay
 
   def initialize(mission)
     @mission = mission
-    @messages = mission.messages.includes(:red_flags, :links).to_a
+    # Messages already loaded may only exist in memory, as in a practice round.
+    @messages = (mission.association(:messages).loaded? ? mission.messages : mission.messages.includes(:red_flags, :links)).to_a
   end
 
   # The strategies that score one star or more, or at least as well as careful play, with their scorecards.

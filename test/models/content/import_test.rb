@@ -399,6 +399,33 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert Message.find_by!(key: "fake_invoice").hijacks_summary?
   end
 
+  test "every Workshop card says what beats it, lures what they deliver, and senders who they're from" do
+    @extra_techniques = true
+    @target = valid_target
+    { "pretext" => "pay_tech", "lure" => "link_tech", "payload" => "page_tech", "timing" => "time_tech" }.each do |slot, technique|
+      @target["cards"][slot].each { |card| card["technique"] = technique }
+    end
+    import!
+    lure = Target.find_by!(slug: "month-end-run").options.find_by!(key: "link")
+    assert_equal [ "Checking link", { "url" => "https://pay.tidemark-billing.example/" } ], [ lure.beaten_by, lure.delivers ]
+
+    file = { "name" => "Invoice.pdf.exe", "type" => "application/x-msdownload", "size" => "90 KB" }
+    { [ "timing", { "beaten_by" => nil } ] => "beaten_by is required",
+      [ "pretext", { "url" => "https://x.example/" } ] => "url can only be on a lure",
+      [ "lure", { "file" => file } ] => "a url or a file, not both",
+      [ "lure", { "url" => "http://pay.example/" } ] => "must be a full https:// address",
+      [ "lure", { "url" => "https://xn--lrkhill-2fg.example/" } ] => "must be a full https:// address",
+      [ "lure", { "url" => "https://pay.realbank.com/" } ] => "url mentions names outside",
+      [ "sender", { "text" => "Tidemark" } ] => "must be written Name <address>",
+      [ "sender", { "text" => "Tidemark <07700 900123>" } ] => "isn't a fictional email address" }.each do |(slot, change), error|
+      card = @target["cards"][slot].first
+      original = card.dup
+      card.merge!(change)
+      assert_import_error error
+      card.replace(original)
+    end
+  end
+
   test "a genuine page whose button doesn't say what it's for needs a task, and nothing else may have one" do
     @mission["messages"].first["links"].first["task"] = "Approve the invoice"
     assert_import_error "task is only for genuine pages that aren't portals"
@@ -1160,14 +1187,16 @@ class Content::ImportTest < ActiveSupport::TestCase
     end
 
     def valid_target
-      card = ->(key, technique, extra = {}) { { "key" => key, "technique" => technique, "label" => key.humanize, "text" => "Text for #{key}." }.merge(extra) }
+      card = ->(key, technique, extra = {}) { { "key" => key, "technique" => technique, "label" => key.humanize, "text" => "Text for #{key}.", "beaten_by" => "Checking #{key}" }.merge(extra) }
+      sender = { "text" => "Tidemark <accounts@tidemark-billing.example>" }
+      link = { "url" => "https://pay.tidemark-billing.example/" }
       {
         "slug" => "month-end-run", "title" => "Month-end", "mission" => "month-end", "budget" => 20,
         "recon_brief" => "Tidemark's invoice is due.",
         "cards" => {
           "pretext" => [ card.("bank", "lookalike_domain", "subject" => "New bank details"), card.("overdue", "lookalike_domain", "subject" => "Overdue") ],
-          "sender" => [ card.("lookalike", "lookalike_domain"), card.("lookalike_too", "lookalike_domain") ],
-          "lure" => [ card.("link", "lookalike_domain"), card.("link_too", "lookalike_domain") ],
+          "sender" => [ card.("lookalike", "lookalike_domain", sender), card.("lookalike_too", "lookalike_domain", sender) ],
+          "lure" => [ card.("link", "lookalike_domain", link), card.("link_too", "lookalike_domain", link) ],
           "payload" => [ card.("page", "lookalike_domain"), card.("page_too", "lookalike_domain") ],
           "timing" => [ card.("friday", "lookalike_domain"), card.("monday", "lookalike_domain") ]
         }

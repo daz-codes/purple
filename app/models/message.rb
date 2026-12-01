@@ -87,6 +87,7 @@ class Message < ApplicationRecord
   def preview
     body = Nokogiri::HTML5.fragment(body_html)
     body.css("span[class]").each { |node| node.remove if node["class"].in?(Message::Trick::STYLES) }
+    body.css(Content::MessageBody::BLOCK_TAGS.join(", ")).each { |block| block.add_next_sibling(" ") } # so they don't run together
     body.text.delete(Content::Disguise::ZERO_WIDTH).squish
   end
 

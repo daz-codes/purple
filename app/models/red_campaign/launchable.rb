@@ -25,7 +25,10 @@ module RedCampaign::Launchable
       email = RedCampaign::Email.new(chosen_options)
       simulation = RedCampaign::Simulation.new(options: chosen_options, bots: BotPersona.in_order.to_a, seed:)
       results = simulation.results.map do |result|
-        { "bot" => result.bot.key, "outcome" => result.outcome.to_s, "gave_away" => result.gave_away&.technique&.key }
+        # What beats the card that gave it away, or if the bot was fooled, the one it was likeliest to spot.
+        beaten = result.gave_away || simulation.likeliest_giveaway(result.bot)
+        { "bot" => result.bot.key, "outcome" => result.outcome.to_s, "gave_away" => result.gave_away&.technique&.key,
+          "beaten_card" => beaten.label, "beaten_by" => beaten.beaten_by }
       end
 
       left = budget_left

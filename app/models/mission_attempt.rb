@@ -26,6 +26,8 @@ class MissionAttempt < ApplicationRecord
   belongs_to :user
   belongs_to :mission
 
+  include Practisable
+
   has_secure_token :token, length: 32
 
   before_validation -> { self.started_at ||= Time.current }, on: :create
@@ -51,8 +53,9 @@ class MissionAttempt < ApplicationRecord
   def xp_reason = :mission_completed
   def finished_at = completed_at
 
-  # Finished just now by playing it: an attempt that expired doesn't count as a day played.
+  # Finished just now by playing it: an attempt that expired doesn't count as a day played, and a practice
+  # round never counts.
   def just_finished?
-    saved_change_to_status? && (completed? || stood_down?)
+    !practice? && saved_change_to_status? && (completed? || stood_down?)
   end
 end

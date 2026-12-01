@@ -125,5 +125,8 @@
         </div>
       <% end %>
     </div>
+    <% if (target = debrief_workshop_target(message)) %>
+      <p class="text-sm"><%= link_to "Learn to build one like this in the Workshop: #{target.title}", target, class: "text-red-team underline" %></p>
+    <% end %>
   <% end %>
 </li>

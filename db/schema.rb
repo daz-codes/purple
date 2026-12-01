@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_01_160000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_01_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "plpgsql"
@@ -163,8 +163,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_160000) do
     t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'sms'::character varying, 'chat'::character varying]::text[])", name: "messages_channel"
     t.check_constraint "expects::text = ANY (ARRAY['reply'::character varying, 'act'::character varying, 'archive'::character varying]::text[])", name: "messages_expects"
     t.check_constraint "legit = (expects IS NOT NULL)", name: "messages_expects_only_when_genuine"
-    t.check_constraint "urgent_within_minutes IS NULL OR legit AND urgent_within_minutes > 0", name: "messages_urgent_only_when_genuine"
     t.check_constraint "suggestion IS NULL OR summary IS NOT NULL", name: "messages_suggestion_needs_summary"
+    t.check_constraint "urgent_within_minutes IS NULL OR legit AND urgent_within_minutes > 0", name: "messages_urgent_only_when_genuine"
   end
 
   create_table "mission_attempts", force: :cascade do |t|
@@ -182,15 +182,21 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_160000) do
     t.boolean "relaxed", default: false, null: false
     t.jsonb "persona_details", default: {}, null: false
     t.jsonb "result_content", default: {}, null: false
+    t.bigint "red_campaign_id"
+    t.jsonb "practice_content", default: {}, null: false
     t.index ["mission_id"], name: "index_mission_attempts_on_mission_id"
+    t.index ["red_campaign_id"], name: "index_mission_attempts_on_red_campaign_id"
+    t.index ["red_campaign_id"], name: "index_mission_attempts_one_open_practice_round", unique: true, where: "(((status)::text = 'open'::text) AND (red_campaign_id IS NOT NULL))"
     t.index ["token"], name: "index_mission_attempts_on_token", unique: true
-    t.index ["user_id", "mission_id"], name: "index_mission_attempts_one_open_per_mission", unique: true, where: "((status)::text = 'open'::text)"
+    t.index ["user_id", "mission_id"], name: "index_mission_attempts_one_open_per_mission", unique: true, where: "(((status)::text = 'open'::text) AND (red_campaign_id IS NULL))"
     t.index ["user_id", "mission_id"], name: "index_mission_attempts_one_scored_per_mission", unique: true, where: "scored"
     t.index ["user_id"], name: "index_mission_attempts_on_user_id"
+    t.check_constraint "(red_campaign_id IS NULL) = (practice_content = '{}'::jsonb)", name: "mission_attempts_practice_has_content"
     t.check_constraint "(status::text = 'open'::text) = (completed_at IS NULL)", name: "mission_attempts_completed_at_when_finished"
     t.check_constraint "(status::text = 'open'::text) = (score IS NULL)", name: "mission_attempts_score_when_finished"
     t.check_constraint "NOT scored OR status::text <> 'open'::text", name: "mission_attempts_scored_only_when_finished"
     t.check_constraint "penalty_seconds >= 0", name: "mission_attempts_penalty_seconds_non_negative"
+    t.check_constraint "red_campaign_id IS NULL OR NOT scored", name: "mission_attempts_practice_never_scored"
     t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'completed'::character varying, 'stood_down'::character varying, 'timed_out'::character varying]::text[])", name: "mission_attempts_status"
   end
 
@@ -317,6 +323,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_160000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "beaten_by"
+    t.jsonb "delivers", default: {}, null: false
     t.index ["target_id", "key"], name: "index_target_options_on_target_id_and_key", unique: true
     t.index ["target_id"], name: "index_target_options_on_target_id"
     t.index ["technique_id"], name: "index_target_options_on_technique_id"
@@ -444,6 +452,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_160000) do
   add_foreign_key "message_techniques", "techniques"
   add_foreign_key "messages", "missions"
   add_foreign_key "mission_attempts", "missions"
+  add_foreign_key "mission_attempts", "red_campaigns"
   add_foreign_key "mission_attempts", "users"
   add_foreign_key "missions", "tracks"
   add_foreign_key "paths", "paths", column: "opens_after_path_id"
