@@ -33,7 +33,7 @@ intercepts:
     question: "What is TEAPOT's fallback frequency?"
     solution: "TEAPOT FALLBACK FREQUENCY 4.625 MHz. Listen on the hour."
     file: lighthouse-postcard.png
-    flags: [ "4.625 MHz", "4.625" ]
+    flags: [ "4.625 MHz", "4.625", "4.625MHz", "4.625 megahertz" ]
     explanation: >
       Tacked on after the picture's end marker. Image viewers stop at the end of the picture and never show
       it; Strings shows it at the very end.
@@ -43,6 +43,6 @@ intercepts:
     question: "What time is the boat pickup?"
     solution: "Boat pickup at 0215 from the shingle beach."
     file: shingle-beach.png
-    flag: "0215"
+    flags: [ "0215", "2:15am", "2:15 am", "2:15", "0215 hours" ]
     explanation: >
       Two layers: Base64 hidden in the picture's lowest bits. Hidden bits, then From Base64.

@@ -8,6 +8,30 @@ class InterceptTest < ActiveSupport::TestCase
     assert_equal "", Intercept.normalise(" ... ")
   end
 
+  test "normalises a leading the, a or an, and a word like in or under before it" do
+    [ "the drill hall", "The Drill Hall.", "in the drill hall", "at the drill hall", "a drill hall", "drill hall" ].each do |answer|
+      assert_equal "drill hall", Intercept.normalise(answer), answer
+    end
+    assert_equal "theatre", Intercept.normalise("Theatre")
+    assert_equal "anchor in the bay", Intercept.normalise("Anchor in the bay"), "only the start is trimmed"
+    assert_equal "the", Intercept.normalise("the"), "never down to nothing"
+  end
+
+  test "normalises numbers to digits, and times without their colon" do
+    { "nine" => "9", "Size Nine" => "size 9", "nineteen" => "19", "06:00" => "0600", "4.625" => "4.625",
+      "tonight" => "tonight", "someone" => "someone" }.each do |answer, normalised|
+      assert_equal normalised, Intercept.normalise(answer)
+    end
+  end
+
+  test "accepting more wording doesn't accept a list of guesses, or the answer inside something longer" do
+    intercept = intercepts(:wrapped)
+    assert intercept.flag?("at the old lighthouse")
+    [ "old lighthouse, drill hall", "drill hall or old lighthouse", "Meet at the Old Lighthouse at 0340." ].each do |answer|
+      assert_not intercept.flag?(answer), answer
+    end
+  end
+
   test "a flag matches any accepted form, and nothing else" do
     intercept = intercepts(:wrapped)
     assert intercept.flag?("old lighthouse")

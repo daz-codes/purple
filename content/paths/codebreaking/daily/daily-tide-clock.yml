@@ -13,5 +13,5 @@ intercepts:
     question: "How fast is the tide clock in the mess?"
     solution: "Reminder for all kettles: the tide clock in the mess is ten minutes fast."
     encode: [ to_base32 ]
-    flag: "ten minutes"
+    flags: [ "ten minutes", "ten", "ten mins", "ten min", "ten minutes fast", "ten mins fast" ]
     explanation: "Base32. From Base32 reads it back."

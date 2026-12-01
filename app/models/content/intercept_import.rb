@@ -6,8 +6,8 @@ module Content
   #   body: "..."                                    text given as it is, such as a log
   #   file: harbour-photo.png                        a file in the track's files/ folder
   #
-  # The solution is what the player recovers, and every flag must appear in it, so a flag is always a
-  # fact the puzzle gives up. An encoded intercept is checked to decode back to its solution.
+  # The solution is what the player recovers, and the flag (the first, if there are several) must appear
+  # in it, so it's always a fact the puzzle gives up. Any others are different ways to write it. An encoded intercept is checked to decode back to its solution.
   class InterceptImport
     KEYS = %i[ key title source question solution explanation encode body file flag flags points ].freeze
     KEY_FORMAT = /\A[a-z][a-z0-9_]*\z/
@@ -42,7 +42,7 @@ module Content
           position:, title: fictional(node, :title, node.required(:title)), source: fictional(node, :source, node.required(:source)),
           question: fictional(node, :question, node.required(:question)), solution:,
           explanation: fictional(node, :explanation, node.required(:explanation)),
-          flag_digests: flags(node, solution).map { |flag| Intercept.digest(flag) },
+          flag_digests: flags(node, solution).map { |flag| Intercept.digest(flag) }.uniq,
           points: node.optional(:points, Integer, default: 100)
         }.merge(content(node, solution))
         node.saving { intercept.update!(attributes) }
@@ -103,19 +103,22 @@ module Content
         (text.scan(/\(((?:\\.|[^\\)])*)\)/).flatten + text.scan(/^%(?!PDF-|%EOF).*$/)).join("\n")
       end
 
-      # flag: "Fuel depot", or flags: [ "0340", "03:40" ] for answers that can be written more than one way.
+      # flag: "Fuel depot", or flags: [ "0340", "3:40am" ] for an answer that can be written more than one
+      # way, with the solution's own wording first. Intercept.normalise already allows for small
+      # differences, such as capitals, a leading "the", and "9" for "nine".
       def flags(node, solution)
         node.error!("give flag or flags, not both") if node.key?(:flag) && node.key?(:flags)
         flags = node.key?(:flags) ? node.raw(:flags) : [ node.required(:flag) ]
         node.error!("flags must be a list of text") unless flags.is_a?(Array) && flags.any? && flags.all?(String)
 
         flags.each do |flag|
-          normalised = Intercept.normalise(flag)
-          node.error!("a flag can't be blank") if normalised.empty?
-          unless Intercept.normalise(solution).include?(normalised)
-            node.error!("flag \"#{flag}\" must appear in the solution, so the player can find it")
-          end
+          node.error!("a flag can't be blank") if Intercept.normalise(flag).empty?
+          node.check_fictional!(:flags, flag)
         end
+        unless Intercept.normalise(solution).include?(Intercept.normalise(flags.first))
+          node.error!("flag \"#{flags.first}\" must appear in the solution, so the player can find it")
+        end
+        flags
       end
 
       def fictional(node, key, text)

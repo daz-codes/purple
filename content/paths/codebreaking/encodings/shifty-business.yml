@@ -24,7 +24,7 @@ intercepts:
     question: "Who should the agent ask for at the fish market?"
     solution: "Meet the courier at the fish market at noon. Ask for Captain Barnacle and say the tea is stewed."
     encode: [ { rot: 13 } ]
-    flag: "Captain Barnacle"
+    flags: [ "Captain Barnacle", "Barnacle", "Capt Barnacle", "Capt. Barnacle" ]
     explanation: >
       ROT13 shifts each letter 13 places. It hides spoilers on forums, not secrets: a ROT step with a shift of
       13 reads it straight back.

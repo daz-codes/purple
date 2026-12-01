@@ -32,7 +32,7 @@ intercepts:
     question: "Which nights have only two guards?"
     solution: "Sunday nights have only two guards at the fuel depot."
     file: resolver-log.txt
-    flag: "Sunday"
+    flags: [ "Sunday", "Sundays", "Sunday night", "Sunday nights" ]
     explanation: >
       Each lookup carried 15 bytes as hex, numbered in order. Joined up and decoded, they're a note about the
       guard rota. Find all (with a pattern that picks out the hex), then From hex.

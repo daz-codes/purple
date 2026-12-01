@@ -18,11 +18,25 @@ class Intercept < ApplicationRecord
   validates :file_type, inclusion: { in: FILE_TYPES.values }, allow_nil: true
   validate :body_or_file
 
-  # The same normalising for authored flags and submissions: Unicode NFKC, case folded, whitespace
-  # collapsed, and punctuation at either end dropped. So "Fuel depot" and " fuel  depot." match.
+  NUMBER_WORDS = %w[
+    zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen
+    sixteen seventeen eighteen nineteen twenty
+  ].each_with_index.to_h { |word, number| [ word, number.to_s ] }.freeze
+  # Words that can come before an answer without changing it: "in the drill hall" is "drill hall".
+  LEADING_WORDS = /\A(?:(?:in|inside|at|on|under|from|to) )?(?:(?:the|a|an) )?(?=[[:alnum:]])/
+
+  # The same normalising for authored flags and submissions, so wording that means the same matches:
+  # - Unicode NFKC, case folded, whitespace collapsed, and punctuation at either end dropped
+  # - a leading "the", "a" or "an" dropped, and a word like "in" or "under" before it
+  # - numbers up to twenty as digits, and times without their colon ("06:00" is "0600")
+  # Only the start is trimmed, so an answer with anything else added still doesn't match. Other ways
+  # to write an answer ("6am") are listed with the flag.
   def self.normalise(answer)
     answer.to_s.unicode_normalize(:nfkc).downcase(:fold).gsub(/[[:space:]]+/, " ")
       .gsub(/\A[[:punct:][:space:]]+|[[:punct:][:space:]]+\z/, "")
+      .sub(LEADING_WORDS, "")
+      .gsub(/\b(?:#{NUMBER_WORDS.keys.join("|")})\b/, NUMBER_WORDS)
+      .gsub(/\b(\d\d):(\d\d)\b/, '\1\2')
   end
 
   def self.digest(answer)
