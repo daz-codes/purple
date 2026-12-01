@@ -138,6 +138,30 @@ class SignalsTest < ApplicationSystemTestCase
     assert_empty failures
   end
 
+  test "Strings says when nothing readable reaches it, as when it follows Hidden bits on the postcard" do
+    Content::Import.new.run
+    sign_in users(:one)
+    postcard = Intercept.find_by!(key: "fallback_frequency")
+    attempt = MissionAttempt.start(user: users(:one), mission: postcard.mission)
+    visit mission_attempt_path(attempt, intercept: attempt.intercept_ref(postcard))
+    assert_selector "#mission_intercept h2", text: "Lighthouse postcard"
+
+    # Nothing's loaded yet, so there's nothing to complain about.
+    add_step "Strings"
+    assert_selector "[data-testid=workbench-step]", count: 1
+    assert_no_text "No readable text found"
+    within("[data-testid=workbench-step]") { click_on "Remove" }
+
+    click_on "Load into the Workbench"
+    add_step "Hidden bits"
+    add_step "Strings"
+    within(all("[data-testid=workbench-step]").last) { assert_text "No readable text found in what reached this step." }
+
+    within(all("[data-testid=workbench-step]").first) { click_on "Remove" }
+    assert_no_text "No readable text found"
+    assert_selector "[data-testid=workbench-output]", text: postcard.solution
+  end
+
   test "the Forensics files give up their flags to the Workbench's file steps" do
     Content::Import.new.run
     sign_in users(:one)

@@ -154,8 +154,11 @@ function findAll(bytes, argument) {
   return result(bytesFromText(matches.join("")))
 }
 
+// Says so when it finds nothing: a blank output looks as if the Workbench is broken.
 function strings(bytes) {
   const runs = latin1.decode(bytes).match(/[\x20-\x7e]{4,}/g) || []
+  if (bytes.length > 0 && runs.length === 0) throw new Error("No readable text found in what reached this step.")
+
   return result(bytesFromText(runs.join("\n")))
 }
 
