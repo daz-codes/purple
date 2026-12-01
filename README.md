@@ -56,7 +56,8 @@ Every message can be checked three ways (`MissionAttempt::Verifiable`): use the 
 message (whoever answers says it's fine), call someone from the directory (the truth), or open a
 bookmark (the real site, with what's really waiting there). Each check costs the same: no time on
 beginner missions, 15 seconds on intermediate ones and 30 on advanced. Using one of the last two before
-acting on a message with something at stake earns credit in the debrief.
+acting on a message with something at stake earns credit in the debrief. Check time only counts towards
+the speed bonus: it never makes you late on an urgent message.
 
 Links, attachments and bookmarks open in an in-game browser (`MissionAttempt::Browsing`), which shows the
 real address. What a page looks like never depends on whether it's genuine, and neither does what

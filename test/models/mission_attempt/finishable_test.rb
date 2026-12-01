@@ -31,7 +31,7 @@ class MissionAttempt::FinishableTest < ActiveSupport::TestCase
     @attempt.archive(messages(:supplier_thanks))
     assert_equal 33, @attempt.scorecard.speed_bonus # 500 of 600 seconds left
 
-    @attempt.update_column(:result_content, @attempt.result_content.except("tapered_speed_bonus"))
+    @attempt.update_column(:result_content, @attempt.result_content.except("fair_checks"))
     assert_equal 20, MissionAttempt.find(@attempt.id).scorecard.speed_bonus # one full 5 minutes
   end
 

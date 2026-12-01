@@ -7,9 +7,10 @@
 class MissionAttempt::ContentSnapshot
   #
   # It also says how the attempt was scored, so a later change to the rules can't change an old result.
-  # Copies taken before the speed bonus tapered don't say so, and keep its old steps.
+  # fair_checks: the speed bonus tapers by the second, and time spent on checks never makes the player
+  # late. Copies taken before then don't say so, and keep the old rules.
   def self.capture(mission)
-    { "tapered_speed_bonus" => true }.merge mission.as_json(include: {
+    { "fair_checks" => true }.merge mission.as_json(include: {
       track: {}, hints: {}, messages: { include: { links: {}, red_flags: {}, techniques: {} } },
       # The file itself isn't needed to judge or explain the attempt, and isn't JSON.
       intercepts: { except: :file_data }
@@ -20,8 +21,8 @@ class MissionAttempt::ContentSnapshot
     @attributes = attributes
   end
 
-  def tapered_speed_bonus?
-    @attributes.fetch("tapered_speed_bonus", false)
+  def fair_checks?
+    @attributes.fetch("fair_checks", false)
   end
 
   def mission

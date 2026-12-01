@@ -403,7 +403,7 @@ module DebriefsHelper
         story = [ "This was genuine and #{need}. #{done_sentence(result)}" ]
         if result.late?
           story << "It was urgent: it needed dealing with within #{pluralize(message.urgent_within_minutes, "minute")} of arriving, " \
-            "and you took #{debrief_duration(result.done_at_seconds - result.arrived_at)}, so it earns half."
+            "and you took #{debrief_duration(result.seconds_taken)}, so it earns half."
         end
         story << "Trusting the real #{noun} matters as much as spotting the fake one." if message.expects_act?
         story

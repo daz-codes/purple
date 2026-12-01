@@ -22,12 +22,14 @@
 #   page that asked for it. (Pages that always ask for the password or the bank account
 #   need it themselves, so no message lists either.)
 #
-# Checking a message never changes its points, but checking a high-stakes one through a trusted channel
-# before acting on it earns credit in the debrief.
+# Checking a message never changes its points, and its time never makes the player late on any message.
+# Checking a high-stakes one through a trusted channel before acting on it earns credit in the debrief.
 #
 # Clearing the inbox in timed mode earns a speed bonus: 20 points for every 5 minutes under the
-# mission's target time, counted by the second so one check never costs a whole step, times the share of messages handled as expected (phishes reported, genuine
-# messages done), so rushing through and getting things wrong earns little. Each hint takes its penalty_percent of the maximum score off the total.
+# mission's target time, counted by the second so one check never costs a whole step, times the share
+# of messages handled as expected (phishes reported, genuine messages done), so rushing through and
+# getting things wrong earns little. Each hint takes its penalty_percent of the maximum score off the
+# total.
 # Total = messages + speed bonus - hints, never below 0. Relaxed mode has no speed bonus and no
 # lateness.
 class MissionAttempt::Scorecard
@@ -50,11 +52,13 @@ class MissionAttempt::Scorecard
 
   # What the player did with one message, and what it scored. compromises and near_misses are the
   # MissionAttempt::Tabs (pages or files) involved; flags are the MissionAttempt::Flags left standing;
-  # reply is the canned reply sent, as stored when it was sent; arrived_at is when it arrived (in
+  # reply is the canned reply sent, as stored when it was sent; checks are the actions, on any message,
+  # whose time doesn't count towards being late; arrived_at is when it arrived (in
   # seconds into the attempt), or nil if it never did.
   # shares are the details handed over to it, each as stored when shared (see MissionAttempt::Sharing) plus
   # how ("via": reply or page) and when ("at", in seconds).
-  MessageResult = Data.define(:message, :actions, :compromises, :near_misses, :flags, :reply, :shares, :arrived_at, :relaxed) do
+  MessageResult = Data.define(:message, :actions, :compromises, :near_misses, :flags, :reply, :shares, :checks,
+    :arrived_at, :relaxed) do
     def phish? = message.phish?
     def arrived? = !arrived_at.nil?
     def opened? = actions.any?(&:open_message?)
@@ -188,7 +192,14 @@ class MissionAttempt::Scorecard
 
     def late?
       done? && !relaxed && message.urgent_within_minutes.present? &&
-        done_at_seconds - arrived_at > message.urgent_within_minutes * 60
+        seconds_taken > message.urgent_within_minutes * 60
+    end
+
+    # How long the player took to do what it needed, once it had arrived. Checks made in between don't
+    # count, whichever message they were on.
+    def seconds_taken
+      checking = checks.select { |check| check.at_seconds >= arrived_at && check.at_seconds + check.penalty_seconds <= done_at_seconds }
+      done_at_seconds - arrived_at - checking.sum(&:penalty_seconds)
     end
 
     # The headline for the debrief.
@@ -254,16 +265,17 @@ class MissionAttempt::Scorecard
   # with every message (rather than standing down or leaving it to expire); only a cleared inbox earns the
   # speed bonus.
   # arrivals: the attempt's MissionAttempt::Arrivals, if it has already worked them out.
-  # tapered: whether the speed bonus counts every second, or (for attempts finished before it did) only
-  # each full 5 minutes.
-  def initialize(mission:, actions:, arrivals: nil, elapsed_seconds: nil, cleared: false, relaxed: false, tapered: true)
+  # fair_checks: whether the speed bonus counts every second, and time spent on checks never makes the
+  # player late. Attempts finished before these rules keep the old ones: only each full 5 minutes counts
+  # towards the bonus, and checks count towards being late.
+  def initialize(mission:, actions:, arrivals: nil, elapsed_seconds: nil, cleared: false, relaxed: false, fair_checks: true)
     @mission = mission
     @actions = actions
     @arrivals = arrivals
     @elapsed_seconds = elapsed_seconds
     @cleared = cleared
     @relaxed = relaxed
-    @tapered = tapered
+    @fair_checks = fair_checks
   end
 
   attr_reader :elapsed_seconds
@@ -271,7 +283,7 @@ class MissionAttempt::Scorecard
   def mission = @mission
 
   def relaxed? = @relaxed
-  def tapered? = @tapered
+  def fair_checks? = @fair_checks
   def cleared? = @cleared
 
   def message_points
@@ -370,7 +382,7 @@ class MissionAttempt::Scorecard
   private
     # How many 5-minute blocks the given seconds make: part-blocks count, unless it's an old attempt.
     def speed_blocks(seconds)
-      @tapered ? seconds.fdiv(SPEED_BLOCK_SECONDS) : seconds / SPEED_BLOCK_SECONDS
+      @fair_checks ? seconds.fdiv(SPEED_BLOCK_SECONDS) : seconds / SPEED_BLOCK_SECONDS
     end
 
     # Finished attempts supply the read-only content captured when they were judged.
@@ -396,7 +408,8 @@ class MissionAttempt::Scorecard
       end
 
       MessageResult.new(message:, actions:, compromises:, near_misses:, flags: MissionAttempt::Flaggable.standing(actions),
-        reply: MissionAttempt::Replyable.sent(actions)[message.key], shares:, arrived_at:, relaxed: @relaxed)
+        reply: MissionAttempt::Replyable.sent(actions)[message.key], shares:,
+        checks: @fair_checks ? @actions.select { |action| action.penalty_seconds.positive? } : [], arrived_at:, relaxed: @relaxed)
     end
 
     # The pages or files the given kinds of action happened on, once each. Uses the same rules as

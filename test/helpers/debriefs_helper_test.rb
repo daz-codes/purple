@@ -103,6 +103,9 @@ class DebriefsHelperTest < ActionView::TestCase
 
     assert_equal [ "Genuine: dealt with, but late", :warn ], debrief_verdict(result)
     assert_includes debrief_story(result).join, "within 10 minutes of arriving, and you took 13 min 05 s, so it earns half"
+
+    checked = story("real_invoice", action("verify_sender", "real_invoice", at: 5, penalty: 30), action("use_portal", "real_invoice", at: 13 * 60 + 35))
+    assert_includes checked.join, "you took 13 min 05 s", "time spent on checks isn't counted"
   end
 
   test "a message still to come says so" do
