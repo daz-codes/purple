@@ -9,8 +9,11 @@ class AddPracticeRounds < ActiveRecord::Migration[8.2]
 
   def up
     safety_assured do
-      add_column :target_options, :beaten_by, :string
+      # Existing cards are blank until the content is imported again, and pages leave a blank one out.
+      add_column :target_options, :beaten_by, :string, null: false, default: ""
+      change_column_default :target_options, :beaten_by, from: "", to: nil
       add_column :target_options, :delivers, :jsonb, null: false, default: {}
+      add_check_constraint :target_options, "category = 'lure' OR delivers = '{}'::jsonb", name: "target_options_only_lures_deliver"
 
       add_reference :mission_attempts, :red_campaign, foreign_key: true
       add_column :mission_attempts, :practice_content, :jsonb, null: false, default: {}
@@ -41,6 +44,7 @@ class AddPracticeRounds < ActiveRecord::Migration[8.2]
       remove_column :mission_attempts, :practice_content
       remove_reference :mission_attempts, :red_campaign, foreign_key: true
 
+      remove_check_constraint :target_options, name: "target_options_only_lures_deliver"
       remove_column :target_options, :delivers
       remove_column :target_options, :beaten_by
     end

@@ -36,8 +36,9 @@ class MissionAttempt::Tab
     if link
       link.landing_template
     elsif attachment
-      # Every attachment asks before it opens, whatever it turns out to be.
-      "download"
+      # Every authored attachment asks before it opens, whatever it turns out to be. Only the player's own
+      # email in a practice round can have one that opens another page (RedCampaign::PracticeInbox).
+      attachment.fetch("landing_template", "download")
     elsif bookmark
       "bookmark"
     end
@@ -50,7 +51,7 @@ class MissionAttempt::Tab
 
   # Whether the player can fall for it here. Opening a trap and backing out is a near miss.
   def trap?
-    link ? link.trap? : attachment.present? && attachment["outcome"] == "malware"
+    link ? link.trap? : attachment.present? && attachment["outcome"].in?(%w[ malware bait_landing ])
   end
 
   # What pressing the page's button does, as the kind of action to record. The outcome decides it, not
@@ -103,15 +104,16 @@ class MissionAttempt::Tab
   # message needs, or what a phish wants. What the page always asks for (the password, or the bank
   # account on a payment page) comes first. Only shown on the page the player chose to open.
   def fields
-    return [] unless link&.form?
+    return [] unless landing.in?(Link::FORM_TEMPLATES)
 
     keys = message.phish? ? message.wants : message.needs
-    [ link.required_detail, *keys ].compact.uniq.filter_map { |key| message.mission.detail(key) }
+    [ Link::REQUIRED_DETAILS[landing], *keys ].compact.uniq.filter_map { |key| message.mission.detail(key) }
   end
 
   # The detail the page won't go on without, if there is one.
   def required_detail
-    message.mission.detail(link.required_detail) if link&.required_detail
+    key = Link::REQUIRED_DETAILS[landing]
+    message.mission.detail(key) if key
   end
 
   # The text authored for the page (see Link::PAGE_FIELDS).

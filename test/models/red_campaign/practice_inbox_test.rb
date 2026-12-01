@@ -1,6 +1,14 @@
 require "test_helper"
 
 class RedCampaign::PracticeInboxTest < ActiveSupport::TestCase
+  # What each payload card does, by link or by attachment: the page, what pressing its button does, and
+  # what it asks for.
+  PAYLOADS = {
+    "credential_harvest" => [ "sign_in", :submit_credentials, %w[ password ] ],
+    "mfa_code_theft" => [ "sign_in", :submit_credentials, %w[ password mfa_code ] ],
+    "malware_download" => [ "download", :run_download, [] ]
+  }.freeze
+
   test "it's the mission's genuine emails, all there from the start, and the email that was launched" do
     campaign = build(targets(:month_end_target), target_options(:bank_change, :spoof, :link, :sign_in, :friday))
     mission = MissionAttempt::ContentSnapshot.new(RedCampaign::PracticeInbox.new(campaign).content).mission
@@ -32,6 +40,7 @@ class RedCampaign::PracticeInboxTest < ActiveSupport::TestCase
         sources = email.links.map { |link| { "link" => link.key } } + email.attachments.map { |attachment| { "attachment" => attachment["id"] } }
         tab = MissionAttempt::Tab.new(message: email, source: sources.sole)
         assert tab.trap? && tab.button.present?, about
+        assert_equal PAYLOADS.fetch(cards.fourth.technique.key), [ tab.landing, tab.press_kind, tab.fields.map(&:key) ], about
         assert_predicate email.links.each { |link| link.validate }.flat_map { |link| link.errors.full_messages.grep_v(/Key|Message/) }, :empty?, about
 
         flags = email.red_flags

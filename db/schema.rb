@@ -323,12 +323,13 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_170000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "beaten_by"
+    t.string "beaten_by", null: false
     t.jsonb "delivers", default: {}, null: false
     t.index ["target_id", "key"], name: "index_target_options_on_target_id_and_key", unique: true
     t.index ["target_id"], name: "index_target_options_on_target_id"
     t.index ["technique_id"], name: "index_target_options_on_technique_id"
     t.check_constraint "(category::text = 'pretext'::text) = (subject IS NOT NULL)", name: "target_options_subject_only_for_pretexts"
+    t.check_constraint "category::text = 'lure'::text OR delivers = '{}'::jsonb", name: "target_options_only_lures_deliver"
     t.check_constraint "category::text = ANY (ARRAY['pretext'::character varying, 'sender'::character varying, 'lure'::character varying, 'payload'::character varying, 'timing'::character varying]::text[])", name: "target_options_category"
     t.check_constraint "extra_cost >= 0", name: "target_options_extra_cost_non_negative"
     t.check_constraint "relevance >= 0 AND relevance <= 3", name: "target_options_relevance_range"

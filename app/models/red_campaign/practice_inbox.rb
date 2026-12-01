@@ -12,7 +12,7 @@ class RedCampaign::PracticeInbox
   RED_FLAG_POINTS = 10
   # What each sender trick leaves to spot. A hijacked mailbox leaves nothing: its address is real.
   SENDER_ANCHORS = { "lookalike_domain" => "from", "display_name_spoof" => "from", "reply_to_mismatch" => "reply_to" }.freeze
-  # The page each payload puts behind a link, what it does, and what it asks for.
+  # The page each payload puts behind a link or an attachment, what it does, and what it asks for.
   PAGES = {
     "credential_harvest" => { landing_template: "sign_in", outcome: "bait_landing" },
     "mfa_code_theft" => { landing_template: "sign_in", outcome: "bait_landing", wants: [ "mfa_code" ] },
@@ -27,7 +27,7 @@ class RedCampaign::PracticeInbox
 
   # False if a content import has since removed or changed a card the email needs.
   def complete?
-    @campaign.complete? && sender.present? && (file || (url && PAGES.key?(technique("payload"))))
+    @campaign.complete? && sender.present? && (file || url).present? && PAGES.key?(technique("payload"))
   end
 
   def content
@@ -67,10 +67,10 @@ class RedCampaign::PracticeInbox
     end
 
     def own_email(position:)
-      page = url ? PAGES.fetch(technique("payload")) : {}
+      page = PAGES.fetch(technique("payload"))
       message = Message.new(id: ID, mission_id: @mission.id, key: KEY, channel: "email", position:, legit: false,
         from_name: sender[:name], from_address: sender[:address], reply_to: sender[:reply_to], to_address: "you@larkhill.example",
-        subject: @campaign.rendered_subject, body_html: body.html, attachments:, wants: page.fetch(:wants, []),
+        subject: @campaign.rendered_subject, body_html: body.html, attachments: attachments(page), wants: page.fetch(:wants, []),
         verify_result: "They didn't send that email.")
 
       message.as_json.merge("links" => links(page), "red_flags" => red_flags(message),
@@ -83,8 +83,8 @@ class RedCampaign::PracticeInbox
       @body ||= Content::MessageBody.new("#{@campaign.rendered_body_html}#{link}")
     end
 
-    def attachments
-      file ? [ file.merge("id" => "a1", "outcome" => "malware") ] : []
+    def attachments(page)
+      file ? [ file.merge("id" => "a1", **page.except(:wants).stringify_keys) ] : []
     end
 
     def links(page)

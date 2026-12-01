@@ -64,6 +64,23 @@ class DebriefsHelperTest < ActionView::TestCase
     end
   end
 
+  test "a sign-in page inside a file is described as one, with no address or malware" do
+    messages(:fake_invoice).update!(attachments: [ { "id" => "a1", "name" => "Order_form.docm", "outcome" => "bait_landing",
+      "landing_template" => "sign_in" } ])
+    @mission.reload
+    opened = action("open_attachment", "fake_invoice", result: { "attachment" => "a1" })
+    caught = result("fake_invoice", archive("newsletter"), opened, action("submit_credentials", "fake_invoice", result: { "attachment" => "a1" }))
+    close_call = result("fake_invoice", archive("newsletter"), opened)
+
+    assert_includes debrief_story(caught).join, "entered a password on the fake sign-in page inside it"
+    assert_includes debrief_story(close_call).join, "closed the fake sign-in page inside it without signing in"
+    [ caught, close_call ].each do |result|
+      assert_no_match(/encrypting|page at /, debrief_story(result).join)
+      assert_includes debrief_lessons(result).join, "If one asks you to sign in, close it"
+      assert_no_match(/padlock/i, debrief_lessons(result).join)
+    end
+  end
+
   test "an archived phish says it should have been reported" do
     assert_includes story("fake_invoice", archive("newsletter"), archive("fake_invoice")).join, "You archived it without reporting it."
   end

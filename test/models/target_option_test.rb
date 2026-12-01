@@ -12,6 +12,17 @@ class TargetOptionTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::StatementInvalid) { target_options(:link).update_column(:subject, "Hi") }
   end
 
+  test "every card says what beats it, and only lures deliver anything, in the database too" do
+    assert_not target_options(:spoof).tap { |card| card.beaten_by = "" }.valid?
+    assert_not target_options(:spoof).tap { |card| card.delivers = { "url" => "https://a.example" } }.valid?
+    assert_raises(ActiveRecord::StatementInvalid) do
+      TargetOption.transaction(requires_new: true) { target_options(:friday).update_column(:beaten_by, nil) }
+    end
+    assert_raises(ActiveRecord::StatementInvalid) do
+      TargetOption.transaction(requires_new: true) { target_options(:sign_in).update_column(:delivers, { "url" => "https://a.example" }) }
+    end
+  end
+
   test "relevance is 0 to 3" do
     assert_not target_options(:bank_change).tap { |card| card.relevance = 4 }.valid?
   end

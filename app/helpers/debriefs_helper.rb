@@ -200,8 +200,11 @@ module DebriefsHelper
   # The habit to take away, if the player was caught out or came close.
   def debrief_lessons(result)
     tabs = result.compromises + result.near_misses
-    lessons = tabs.map(&:landing).uniq.filter_map do |landing|
-      case landing
+    lessons = tabs.map { |tab| tab.landing == "sign_in" && tab.attachment ? "sign_in_file" : tab.landing }.uniq.filter_map do |page|
+      case page
+      when "sign_in_file"
+        "Don't open files you weren't expecting. If one asks you to sign in, close it and report it: a file has no address bar " \
+          "to check, so you can't tell where your password would go."
       when "portal"
         "Don't act on a page you reached from a link in a message. Go to the site you already know, by bookmark or by typing " \
           "its address. A page that looks right proves nothing: anyone can copy one."
@@ -531,6 +534,9 @@ module DebriefsHelper
       elsif tab.landing == "viewer"
         "You entered a password to see “#{tab.page["document"]}” at #{tab.host}. It just said “submitted”, but the document was " \
           "only bait. In a real attack Red now has your password."
+      elsif tab.landing == "sign_in" && tab.attachment
+        "You opened #{shown_file_name(tab.file_name)} and entered a password on the fake sign-in page inside it. It just said " \
+          "“submitted”, but in a real attack Red now has everything you put into it, and could sign in as you."
       elsif tab.landing == "sign_in"
         "You entered a password on the fake sign-in page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
           "has your password: they could read your email and send phish to your colleagues from your account."
@@ -545,6 +551,9 @@ module DebriefsHelper
       if tab.landing.in?(Link::ACTION_TEMPLATES - %w[ sign_in download ])
         "You opened the fake page at #{tab.host}, but closed it without pressing anything. A close call: " \
           "check where a link goes before you click it."
+      elsif tab.landing == "sign_in" && tab.attachment
+        "You opened #{shown_file_name(tab.file_name)}, but closed the fake sign-in page inside it without signing in. A close call: " \
+          "a file that asks you to sign in is a warning sign."
       elsif tab.landing == "sign_in"
         "You opened the fake sign-in page at #{tab.host}, but closed it without signing in. A close call: " \
           "spot it before you click next time, because some pages can do harm just by being visited."

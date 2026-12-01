@@ -92,6 +92,30 @@ class RedCampaign::PractisableTest < ActiveSupport::TestCase
     assert_raises(RedCampaign::Rejected, match: /cards have changed/) { RedCampaign.find(@campaign.id).practise }
   end
 
+  test "an attachment opens what the payload card delivers, and only says so once it's opened" do
+    finish_mission
+    techniques(:credential_harvest).update!(key: "mfa_code_theft")
+    target_options(:link).update!(
+      delivers: { "file" => { "name" => "Order_form.docm", "type" => "application/msword", "size" => "88 KB" } })
+    round = RedCampaign.find(@campaign.id).practise
+    email = round.mission.messages.find(&:phish?)
+    assert_equal %w[ id name size type ], email.visible_attachments.sole.keys.sort
+
+    round.read(email)
+    assert_not round.mfa_code_visible?
+    round.open_attachment(email, "a1")
+    assert round.mfa_code_visible?
+    assert_equal %w[ password mfa_code ], round.current_tab.fields.map(&:key)
+    assert_equal [ "sign_in", "Sign in", nil ], [ round.current_tab.landing, round.current_tab.button, round.current_tab.address ]
+    assert_raises(MissionAttempt::Rejected) { round.run_download }
+    assert_raises(MissionAttempt::Rejected, match: /password first/) { round.submit_credentials }
+    round.submit_credentials(details: %w[ password mfa_code ])
+
+    assert round.current_tab.submitted?
+    round.stand_down
+    assert_equal [ "sign_in" ], MissionAttempt.find(round.id).scorecard.message_result_for("your_email").compromises.map(&:landing)
+  end
+
   test "deleting a player deletes their practice rounds" do
     finish_mission
     round = @campaign.practise
