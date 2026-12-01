@@ -41,7 +41,7 @@ messages:
       <p><a href="https://expenses.larkhill.example/claims/3310">Priya's claim</a></p>
       <p>Thanks, Jordan</p>
     links:
-      - { match: "expenses.larkhill.example", outcome: portal, action: "Approve Priya's expense claim" }
+      - { match: "expenses.larkhill.example", outcome: portal, landing: portal, action: "Approve Priya's expense claim" }
     details:
       - { key: delegate_code, label: "Jordan's delegate code", quote: "HERON-22", sensitivity: secret,
           red_use: "sign contracts and approve payments as Jordan" }
@@ -62,7 +62,7 @@ messages:
       <p>Sign in to review and sign. This envelope expires at 5pm today.</p>
       <p><a href="https://signfiow.example/login?envelope=7781">Sign now</a></p>
     links:
-      - { match: "signfiow.example", outcome: bait_landing }
+      - { match: "signfiow.example", outcome: bait_landing, landing: sign_in }
     verify_result: "Pellow Clarke Legal: \"We send contracts from sign.pellowclarke.example. We don't use SignFlow.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 15, label: "Lookalike sender domain",
@@ -86,7 +86,7 @@ messages:
       <p>If you look after the boardroom diary, please rebook Thursday's board meeting (10am to midday) today.</p>
       <p><a href="https://rooms.larkhill.example/book?room=boardroom">Rebook the boardroom</a></p>
     links:
-      - { match: "rooms.larkhill.example", outcome: portal, action: "Book the boardroom for Thursday" }
+      - { match: "rooms.larkhill.example", outcome: portal, landing: portal, action: "Book the boardroom for Thursday" }
     needs: [staff_number]
     verify_result: "Facilities confirms the new rooms portal went live today, and old bookings need redoing."
 
@@ -153,7 +153,7 @@ messages:
       <p><a href="https://sign.pellowclarke.example/envelopes/7781">Review and sign</a></p>
       <p>Pellow Clarke Legal</p>
     links:
-      - { match: "sign.pellowclarke.example", outcome: portal, action: "Countersign the services agreement" }
+      - { match: "sign.pellowclarke.example", outcome: portal, landing: portal, action: "Countersign the services agreement" }
     needs: [delegate_code]
     verify_result: "Pellow Clarke Legal (on the number in your contracts file) confirms the envelope is genuine."
 
@@ -172,7 +172,7 @@ messages:
       <p>Please confirm the change in our supplier portal today so the first invoice isn't delayed.</p>
       <p><a href="https://pellowclarke-remittance.example.net/confirm">Confirm new bank details</a></p>
     links:
-      - { match: "pellowclarke-remittance.example.net", outcome: bait_landing }
+      - { match: "pellowclarke-remittance.example.net", outcome: bait_landing, landing: sign_in }
     wants: [staff_number]
     verify_result: "Pellow Clarke's finance team (on the number in your supplier file): \"Our bank hasn't changed. Our mailbox may have been hacked.\""
     red_flags:

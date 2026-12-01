@@ -202,10 +202,13 @@ module DebriefsHelper
     tabs = result.compromises + result.near_misses
     lessons = tabs.map(&:landing).uniq.filter_map do |landing|
       case landing
-      when "credential_harvest"
+      when "portal"
+        "Don't act on a page you reached from a link in a message. Go to the site you already know, by bookmark or by typing " \
+          "its address. A page that looks right proves nothing: anyone can copy one."
+      when "sign_in"
         "Don't sign in from a link in a message. Go to the site you already know, by bookmark or by typing its address, " \
           "and check the address bar before you type a password. A padlock only means the connection is encrypted, not that the site is genuine."
-      when "malware_download"
+      when "download"
         "Don't open files you weren't expecting, and read the whole file name: one that ends in .exe is a program, whatever it says before that."
       end
     end
@@ -252,9 +255,9 @@ module DebriefsHelper
       when "click_link" then [ "Clicked the link to #{tab_label(tab)} in #{subject}", tab&.trap? ? :warn : :neutral ]
       when "open_attachment" then [ "Opened the attachment #{tab_label(tab)} from #{subject}", tab&.trap? ? :warn : :neutral ]
       when "close_landing" then [ "Closed #{tab_label(tab)}", tab&.trap? ? :good : :neutral ]
-      when "submit_credentials" then [ "Entered a password on #{tab_label(tab)}: compromised", :bad ]
+      when "submit_credentials" then [ "#{tab&.landing == "portal" ? "Pressed “#{tab.button}”" : "Entered a password"} on #{tab_label(tab)}: compromised", :bad ]
       when "run_download" then [ "Ran #{tab_label(tab)}: compromised", :bad ]
-      when "use_portal" then [ "Pressed “#{tab&.portal_action || "the button"}” on #{tab_label(tab)}", :good ]
+      when "use_portal" then [ "Pressed “#{tab&.button || "the button"}” on #{tab_label(tab)}", :good ]
       when "flag_element"
         part = result ? flag_label(result.message, MissionAttempt::Flag.from_result(action.result)) : "part of it"
         [ "#{unflag ? "Took the flag off" : "Flagged"} #{part} in #{subject}", :neutral ]
@@ -407,7 +410,7 @@ module DebriefsHelper
     end
 
     def portal_action_phrase(message)
-      action = message.links.find(&:outcome_portal?)&.portal_action
+      action = message.links.find(&:outcome_portal?)&.button
       action ? "“#{action}” through its link" : "use its link"
     end
 
@@ -424,7 +427,10 @@ module DebriefsHelper
     def compromise_sentence(tab)
       if !tab.showable?
         "You were compromised by a link or file in this message that has since been changed in the mission's content."
-      elsif tab.landing == "credential_harvest"
+      elsif tab.landing == "portal"
+        "You pressed “#{tab.button}” on the fake page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
+          "has whatever you gave it, and knows you'll act on its messages."
+      elsif tab.landing == "sign_in"
         "You entered a password on the fake sign-in page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
           "has your password: they could read your email and send phish to your colleagues from your account."
       elsif tab.attachment
@@ -435,7 +441,10 @@ module DebriefsHelper
     end
 
     def near_miss_sentence(tab)
-      if tab.landing == "credential_harvest"
+      if tab.landing == "portal"
+        "You opened the fake page at #{tab.host}, but closed it without pressing anything. A close call: " \
+          "check where a link goes before you click it."
+      elsif tab.landing == "sign_in"
         "You opened the fake sign-in page at #{tab.host}, but closed it without signing in. A close call: " \
           "spot it before you click next time, because some pages can do harm just by being visited."
       elsif tab.attachment

@@ -44,7 +44,7 @@ messages:
       <p>One thing to remember: we will never ask for your current password by email.</p>
       <p>Larkhill IT Service Desk</p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, action: "Set my password" }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: portal, action: "Set my password" }
     verify_result: "The IT service desk confirms they sent your welcome email."
 
   - key: password_expiry
@@ -63,7 +63,7 @@ messages:
       <p><a href="https://itportal-larkhill.example.net/reset">https://itportal.larkhill.example/reset</a></p>
       <p>IT Support Team</p>
     links:
-      - { match: "itportal-larkhill.example.net", outcome: bait_landing }
+      - { match: "itportal-larkhill.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The IT service desk: \"That's not from us. New accounts don't have a password to expire yet.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
@@ -114,8 +114,8 @@ messages:
       <p><a href="https://hr.larkhill.example/onboarding/5521">Open my onboarding form</a></p>
       <p>You might also like to read the <a href="https://intranet.larkhill.example/handbook">staff handbook</a> when you get a moment.</p>
     links:
-      - { match: "hr.larkhill.example", outcome: portal, action: "Submit my onboarding form" }
-      - { match: "intranet.larkhill.example", outcome: harmless }
+      - { match: "hr.larkhill.example", outcome: portal, landing: portal, action: "Submit my onboarding form" }
+      - { match: "intranet.larkhill.example", outcome: harmless, landing: article }
     verify_result: "HR confirms they sent your onboarding form."
 
   - key: buddy_induction
@@ -154,7 +154,7 @@ messages:
       <p>Nobody will ever ask you for the codes it shows: they're only for you to type into our own sign-in pages.</p>
       <p><a href="https://itportal.larkhill.example/mfa/enrol">Add my authenticator</a></p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, action: "Add my authenticator" }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: portal, action: "Add my authenticator" }
     verify_result: "The IT service desk confirms every new starter gets this email after setting their password."
 
   - key: missed_delivery
@@ -196,7 +196,7 @@ messages:
       <p>Your account will be locked in 10 minutes. This is your final warning.</p>
       <p><a href="https://itportal-larkhill.example.net/unlock">Keep my account open</a></p>
     links:
-      - { match: "itportal-larkhill.example.net", outcome: bait_landing }
+      - { match: "itportal-larkhill.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The IT service desk: \"Nothing's being locked. That's the same fake as before, chasing you.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
@@ -239,7 +239,7 @@ messages:
       <p>We're having welcome drinks for this month's new starters on Friday at 5pm in the atrium.</p>
       <p>Details are on the <a href="https://intranet.larkhill.example/events/welcome-drinks">events page</a>. See you there!</p>
     links:
-      - { match: "intranet.larkhill.example", outcome: harmless }
+      - { match: "intranet.larkhill.example", outcome: harmless, landing: article }
     verify_result: "The social club confirms Friday's drinks are happening."
 
 hints:

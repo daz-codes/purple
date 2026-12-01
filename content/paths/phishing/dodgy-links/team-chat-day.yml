@@ -35,7 +35,7 @@ messages:
     body_html: |
       <p>Hi! Your home laptop needs its monthly health check. Run it from the IT portal with your staff number: <a href="https://itportal.larkhill.example/health">Run my health check</a>. The IT bot will never ask for your password.</p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, action: "Run my laptop health check" }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: portal, action: "Run my laptop health check" }
     verify_result: "The service desk confirms the IT bot runs monthly checks."
 
   - key: fake_it_bot
@@ -49,7 +49,7 @@ messages:
     body_html: |
       <p>Your laptop failed its health check. Re-enter your password and staff number here to fix it: <a href="https://larkhill-it-fix.example.net">larkhill-it-fix.example.net</a></p>
     links:
-      - { match: "larkhill-it-fix.example.net", outcome: bait_landing }
+      - { match: "larkhill-it-fix.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The service desk: \"That's an external account, not our bot.\""
     red_flags:
       - { key: external, anchor: from, points: 10, label: "An external chat account",
@@ -96,7 +96,7 @@ messages:
     body_html: |
       <p>Hi, we're updating payroll records. Can you confirm your bank details using this form? <a href="https://hr-records.example.org/larkhill">hr-records.example.org/larkhill</a></p>
     links:
-      - { match: "hr-records.example.org", outcome: bait_landing }
+      - { match: "hr-records.example.org", outcome: bait_landing, landing: sign_in }
     verify_result: "HR: \"We don't collect bank details in chat. You change them yourself on the HR portal.\""
     red_flags:
       - { key: external, anchor: from, points: 10, label: "An external chat account",

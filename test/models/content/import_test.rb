@@ -86,7 +86,7 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert_equal [ "act", 40, 10, true ], [ real.expects, real.points, real.urgent_within_minutes, real.arrives_at_start? ]
     assert_equal [ "portal", "portal", "Approve invoice" ], real.links.sole.then { |link| [ link.outcome, link.landing_template, link.portal_action ] }
     assert_equal [ nil, 0, 1 ], [ fake.expects, fake.points, fake.arrives_after_handled ]
-    assert_equal "credential_harvest", fake.links.sole.landing_template
+    assert_equal "sign_in", fake.links.sole.landing_template
     assert_equal %w[ lookalike_domain ], fake.techniques.pluck(:key)
     assert_equal [ [ "l1", nil, nil ], [ "from", nil, nil ], [ "p1", 0, 16 ] ], fake.red_flags.reorder(:key).pluck(:anchor, :quote_start, :quote_end)
     assert_includes fake.body_html, %(data-link-key="l1")
@@ -354,10 +354,10 @@ class Content::ImportTest < ActiveSupport::TestCase
                                    /outcome must be one of bait_landing, malware, harmless for phishing messages/ ],
       "a legit message with a bait link" => [ ->(s) { s["messages"].first["links"].first.merge!("outcome" => "bait_landing").delete("action") },
                                               /outcome must be one of portal, harmless for legitimate messages/ ],
-      "a portal without its button" => [ ->(s) { s["messages"].first["links"].first.delete("action") }, /action is required when outcome is portal/ ],
+      "a portal without its button" => [ ->(s) { s["messages"].first["links"].first.delete("action") }, /action is required when landing is portal/ ],
       "a button on a link that isn't a portal" => [ ->(s) { s["messages"].last["links"].first["action"] = "Sign in" },
-                                                    /action can only be set when outcome is portal/ ],
-      "expects act with no portal" => [ ->(s) { s["messages"].first["links"].first.merge!("outcome" => "harmless").delete("action") },
+                                                    /action can only be set when landing is portal/ ],
+      "expects act with no portal" => [ ->(s) { s["messages"].first["links"].first.merge!("outcome" => "harmless", "landing" => "article").delete("action") },
                                         /expects: act needs exactly one portal link to act on \(found 0\)/ ],
       "a portal on a message that doesn't expect act" => [ ->(s) { s["messages"].first["expects"] = "archive" },
                                                            /portal links are only for messages that expect: act/ ],
@@ -411,10 +411,15 @@ class Content::ImportTest < ActiveSupport::TestCase
         /lazy play scores too well: report everything scores \d+ of 125 \(1 star\)/ ],
       "a link no rule matches" => [ ->(s) { s["messages"].first["links"].first["match"] = "nowhere.example" },
                                     /link l1 \(.*\) matches 0 link rules/ ],
-      "a rule matching no link" => [ ->(s) { s["messages"].first["links"] << { "match" => "nowhere.example", "outcome" => "harmless" } },
+      "a rule matching no link" => [ ->(s) { s["messages"].first["links"] << { "match" => "nowhere.example", "outcome" => "harmless", "landing" => "article" } },
                                      /match "nowhere.example" doesn't match any link/ ],
-      "a mismatched landing" => [ ->(s) { s["messages"].last["links"].first["landing"] = "portal" },
-                                  /landing for a bait_landing link must be credential_harvest/ ],
+      "a link with no landing" => [ ->(s) { s["messages"].last["links"].first.delete("landing") }, /landing is required/ ],
+      "an unknown landing" => [ ->(s) { s["messages"].last["links"].first["landing"] = "credential_harvest" },
+                                /landing must be one of portal, sign_in, download, article, document/ ],
+      "a trap with nothing to press" => [ ->(s) { s["messages"].last["links"].first["landing"] = "article" },
+                                          /landing for a bait_landing link must be one of portal, sign_in, download/ ],
+      "a harmless page with a button" => [ ->(s) { s["messages"].last["links"].first["outcome"] = "harmless" },
+                                           /landing for a harmless link must be one of article, document/ ],
       "an unknown technique" => [ ->(s) { s["messages"].last["techniques"] = [ "made_up" ] }, /unknown technique "made_up"/ ],
       "a phish without techniques" => [ ->(s) { s["messages"].last.delete("techniques") }, /need at least one technique/ ],
       "a phish without red flags" => [ ->(s) { s["messages"].last.delete("red_flags") }, /need at least one red flag/ ],
@@ -880,7 +885,7 @@ class Content::ImportTest < ActiveSupport::TestCase
             "from_address" => "accounts@tidemark.example", "to_address" => "you@larkhill.example",
             "subject" => "Invoice ready",
             "body_html" => %(<p><a href="https://portal.larkhill.example/invoices/4471">Review invoice</a></p>),
-            "links" => [ { "match" => "portal.larkhill.example", "outcome" => "portal", "action" => "Approve invoice" } ] },
+            "links" => [ { "match" => "portal.larkhill.example", "outcome" => "portal", "landing" => "portal", "action" => "Approve invoice" } ] },
           { "key" => "canteen_news", "channel" => "email", "legit" => true, "expects" => "archive", "points" => 10,
             "from_name" => "Larkhill Canteen", "from_address" => "canteen@larkhill.example", "to_address" => "you@larkhill.example",
             "subject" => "New menu", "body_html" => "<p>Soup of the day is back.</p>" },
@@ -890,7 +895,7 @@ class Content::ImportTest < ActiveSupport::TestCase
             "subject" => "URGENT invoice",
             "body_html" => %(<p>Please pay today. Our bank details have changed.</p>) +
               %(<p><a href="https://larkhill-portal.example.net/login">https://portal.larkhill.example/invoices/4471</a></p>),
-            "links" => [ { "match" => "larkhill-portal.example.net", "outcome" => "bait_landing" } ],
+            "links" => [ { "match" => "larkhill-portal.example.net", "outcome" => "bait_landing", "landing" => "sign_in" } ],
             "red_flags" => [
               { "key" => "lookalike", "anchor" => "from", "points" => 10, "label" => "Lookalike",
                 "explanation" => "tidemark-billing.example is not tidemark.example." },

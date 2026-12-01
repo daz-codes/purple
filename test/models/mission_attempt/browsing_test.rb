@@ -35,7 +35,7 @@ class MissionAttempt::BrowsingTest < ActiveSupport::TestCase
   test "attachments open in a tab" do
     @attempt.open_attachment(messages(:real_invoice), "a1")
 
-    assert_equal "file_preview", @attempt.current_tab.landing
+    assert_equal "document", @attempt.current_tab.landing
     assert_raises(MissionAttempt::Rejected, match: /attachment isn't there/) { @attempt.open_attachment(messages(:real_invoice), "a9") }
   end
 

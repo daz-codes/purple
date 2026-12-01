@@ -35,7 +35,7 @@ messages:
     body_html: |
       <p>Larkhill Facilities: register your car for the new permit by Friday with your staff number at <a href="https://parking.larkhill.example/permit">parking.larkhill.example/permit</a>. Permits are free: you will never be asked to pay.</p>
     links:
-      - { match: "parking.larkhill.example", outcome: portal, action: "Register my car for a permit" }
+      - { match: "parking.larkhill.example", outcome: portal, landing: portal, action: "Register my car for a permit" }
     verify_result: "Facilities confirms the new permit system."
 
   - key: fake_fine
@@ -49,7 +49,7 @@ messages:
     body_html: |
       <p>ParkSafe: your car was parked without a valid permit. Pay the £60 fine within 24 hours to avoid court: <a href="https://parksafe-fines.example.net/pay">parksafe-fines.example.net/pay</a></p>
     links:
-      - { match: "parksafe-fines.example.net", outcome: bait_landing }
+      - { match: "parksafe-fines.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "Facilities: \"There are no fines. Permits are free and registration runs until Friday.\""
     red_flags:
       - { key: unknown_sender, anchor: from, points: 10, label: "Not Larkhill's car park",
@@ -97,7 +97,7 @@ messages:
     body_html: |
       <p>Hi! Quicker way to register: scan the QR code on the sign by the barrier, or use this link: <a href="https://qr-permit.example.org/lark">qr-permit.example.org/lark</a></p>
     links:
-      - { match: "qr-permit.example.org", outcome: bait_landing }
+      - { match: "qr-permit.example.org", outcome: bait_landing, landing: sign_in }
     verify_result: "Facilities: \"There's no QR code on the barrier sign. Someone's stuck one there.\""
     red_flags:
       - { key: external, anchor: from, points: 10, label: "An external chat account",
@@ -115,7 +115,7 @@ messages:
     body_html: |
       <p>ParkSafe: your fine has doubled to £120. Pay today: <a href="https://parksafe-fines.example.net/now">parksafe-fines.example.net/now</a></p>
     links:
-      - { match: "parksafe-fines.example.net", outcome: bait_landing }
+      - { match: "parksafe-fines.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "Facilities: \"Still no fines. Report it.\""
     red_flags:
       - { key: unknown_sender, anchor: from, points: 10, label: "Same fake sender",

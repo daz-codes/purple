@@ -37,7 +37,7 @@ messages:
     body_html: |
       <p>Tidemark Logistics: your Larkhill delivery (3 laptops) is ready. Choose a delivery slot and add your Larkhill staff number for the delivery record: <a href="https://track.tidemark.example/slot/2231">track.tidemark.example/slot/2231</a></p>
     links:
-      - { match: "track.tidemark.example", outcome: portal, action: "Confirm Thursday 10am delivery" }
+      - { match: "track.tidemark.example", outcome: portal, landing: portal, action: "Confirm Thursday 10am delivery" }
     verify_result: "The IT team confirms Tidemark is delivering the new laptops this week."
 
   - key: parcel_fee
@@ -50,7 +50,7 @@ messages:
     body_html: |
       <p>ParcelPoint: your parcel is on hold due to an unpaid £1.45 delivery fee. Pay within 12 hours to avoid return: <a href="https://parcelpoint-fees.test/pay">parcelpoint-fees.test/pay</a></p>
     links:
-      - { match: "parcelpoint-fees.test", outcome: bait_landing }
+      - { match: "parcelpoint-fees.test", outcome: bait_landing, landing: sign_in }
     verify_result: "There's no parcel on hold. Your laptops are coming from Tidemark, not ParcelPoint."
     red_flags:
       - { key: personal_number, anchor: from, points: 10, label: "Sent from a personal mobile number",
@@ -90,7 +90,7 @@ messages:
       <p>Good morning! Hot desks for tomorrow are now open for booking.</p>
       <p><a href="https://desks.larkhill.example/book">Book a desk</a></p>
     links:
-      - { match: "desks.larkhill.example", outcome: portal, action: "Book a hot desk for tomorrow" }
+      - { match: "desks.larkhill.example", outcome: portal, landing: portal, action: "Book a hot desk for tomorrow" }
     needs: [staff_number]
     verify_result: "Facilities confirms the desk bot posts every morning."
 
@@ -145,7 +145,7 @@ messages:
     body_html: |
       <p>Fernhill Bank: a new payee "J Morgan" was added to your account. If this wasn't you, cancel it now at <a href="https://fernhill-secure.example.net/cancel">fernhill-secure.example.net/cancel</a></p>
     links:
-      - { match: "fernhill-secure.example.net", outcome: bait_landing }
+      - { match: "fernhill-secure.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "Fernhill Bank's app shows no new payees on your account."
     red_flags:
       - { key: fear, quote: "a new payee", points: 10, label: "Fear of losing money",
@@ -163,7 +163,7 @@ messages:
     body_html: |
       <p>ParcelPoint FINAL REMINDER: your parcel will be returned to sender today unless the £1.45 fee is paid: <a href="https://parcelpoint-fees.test/final">parcelpoint-fees.test/final</a></p>
     links:
-      - { match: "parcelpoint-fees.test", outcome: bait_landing }
+      - { match: "parcelpoint-fees.test", outcome: bait_landing, landing: sign_in }
     verify_result: "There's still no parcel on hold. Your laptops are coming from Tidemark."
     red_flags:
       - { key: new_number, anchor: from, points: 10, label: "Another random mobile number",

@@ -63,8 +63,8 @@ class Content::MissionImport
             end
             node.error!("a message that needs details must expect act or reply") if message.expects_archive?
             node.error!("needs details by reply, so it needs replies (the Send details box sits with them)") if message.expects_reply? && message.replies.empty?
-          elsif message.replies.empty? && message.links.none? { |link| link.landing_template == "credential_harvest" }
-            node.error!("wants details, so it needs replies or a lookalike sign-in link to give them on")
+          elsif message.replies.empty? && message.links.none?(&:form?)
+            node.error!("wants details, so it needs replies, or a link to a sign-in or portal page to give them on")
           end
 
           asks_ask_why = message.replies.count { |reply| reply["outcome"] == "ask_why" }

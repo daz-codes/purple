@@ -32,6 +32,17 @@ class DebriefsHelperTest < ActionView::TestCase
     assert_includes debrief_lessons(result).join, "A padlock only means the connection is encrypted"
   end
 
+  test "pressing the button on a fake portal names the button, and never mentions a password" do
+    links(:fake_invoice_link).update!(landing_template: "portal", portal_action: "Approve invoice")
+    link = { "link" => "l1" }
+    result = result("fake_invoice", archive("newsletter"), action("click_link", "fake_invoice", result: link),
+      action("submit_credentials", "fake_invoice", result: link))
+
+    assert_includes debrief_story(result).join, "You pressed “Approve invoice” on the fake page at larkhill-portal.example.net"
+    assert_not_includes debrief_story(result).join, "password"
+    assert_includes debrief_lessons(result).join, "A page that looks right proves nothing"
+  end
+
   test "an archived phish says it should have been reported" do
     assert_includes story("fake_invoice", archive("newsletter"), archive("fake_invoice")).join, "You archived it without reporting it."
   end

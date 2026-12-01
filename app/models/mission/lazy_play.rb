@@ -106,12 +106,12 @@ class Mission::LazyPlay
       moves + [ action("archive_message", message) ]
     end
 
-    # Sharing details with a message: on its page if it has a portal or lookalike sign-in page, otherwise
+    # Sharing details with a message: on its page if it has a portal or sign-in page, otherwise
     # in its Send details box if it has replies. A message with neither can't be given anything.
     def share(message, given)
       return [] if given.empty?
 
-      via = if message.links.any? { |link| link.landing_template.in?(%w[ portal credential_harvest ]) } then "page"
+      via = if message.links.any?(&:form?) then "page"
       elsif message.replies.any? then "reply"
       end
       return [] unless via

@@ -40,7 +40,7 @@ messages:
       <p>As always, we will never change our bank details by email.</p>
       <p><a href="https://portal.larkhill.example/invoices/4471">Review invoice</a></p>
     links:
-      - { match: "portal.larkhill.example", outcome: portal, action: "Approve invoice #4471" }
+      - { match: "portal.larkhill.example", outcome: portal, landing: portal, action: "Approve invoice #4471" }
     needs: [payment_codeword]
     verify_result: "Tidemark's accounts team confirms invoice #4471 is genuine."
 
@@ -59,7 +59,7 @@ messages:
       <p>Our bank details have changed. Payment of £3,820.00 must be approved within 1 hour.</p>
       <p><a href="https://larkhill-portal.example.net/login">https://portal.larkhill.example/invoices/4471</a></p>
     links:
-      - { match: "larkhill-portal.example.net", outcome: bait_landing }
+      - { match: "larkhill-portal.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "Tidemark's finance team: \"We haven't changed our bank details.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
@@ -107,7 +107,7 @@ messages:
       <p>Please sign the updated hybrid working policy by end of day.</p>
       <p><a href="https://hr.larkhill.example/sign/2291">Open policy</a></p>
     links:
-      - { match: "hr.larkhill.example", outcome: portal, action: "Sign the hybrid working policy" }
+      - { match: "hr.larkhill.example", outcome: portal, landing: portal, action: "Sign the hybrid working policy" }
     needs: [staff_number]
     verify_result: "HR confirms everyone needs to sign the new policy today."
 
@@ -161,7 +161,7 @@ messages:
       <p>Sign in with your Larkhill account to take part. Everyone who finishes is entered into a draw for a £50 voucher.</p>
       <p><a href="https://larkhill-surveys.example.org/signin">Start the survey</a></p>
     links:
-      - { match: "larkhill-surveys.example.org", outcome: bait_landing }
+      - { match: "larkhill-surveys.example.org", outcome: bait_landing, landing: sign_in }
     wants: [staff_number]
     verify_result: "HR: \"We're not running a manager survey this month.\""
     red_flags:

@@ -39,7 +39,7 @@ messages:
       <p>Their bank details are already in the portal, checked by phone against the contract. Bank details are never accepted by email.</p>
       <p><a href="https://suppliers.larkhill.example/new/brightwell">Set up Brightwell</a></p>
     links:
-      - { match: "suppliers.larkhill.example", outcome: portal, action: "Approve Brightwell's supplier record" }
+      - { match: "suppliers.larkhill.example", outcome: portal, landing: portal, action: "Approve Brightwell's supplier record" }
     verify_result: "Procurement confirms Brightwell signed yesterday and needs setting up."
 
   - key: fake_bank_details
@@ -56,7 +56,7 @@ messages:
       <p>Welcome aboard! Please use the bank details on the attached page for all payments to us, not the ones in your portal.</p>
       <p><a href="https://brightwell-services.example.net/larkhill/bank">See our bank details</a></p>
     links:
-      - { match: "brightwell-services.example.net", outcome: bait_landing }
+      - { match: "brightwell-services.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "Brightwell (on the contract number): \"We didn't send that. Our details are the ones in your portal.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Unverified sender domain",

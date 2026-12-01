@@ -35,7 +35,7 @@ messages:
     body_html: |
       <p>Larkhill Travel: your room at the Quayside Hotel, Kestrel Bay, is booked for 2 nights. Check in online with your staff number: <a href="https://travel.larkhill.example/checkin/88">travel.larkhill.example/checkin/88</a>. We never ask for card details by text.</p>
     links:
-      - { match: "travel.larkhill.example", outcome: portal, action: "Check in to the Quayside Hotel" }
+      - { match: "travel.larkhill.example", outcome: portal, landing: portal, action: "Check in to the Quayside Hotel" }
     verify_result: "The travel desk confirms your hotel booking."
 
   - key: fake_booking
@@ -49,7 +49,7 @@ messages:
     body_html: |
       <p>Your hotel booking will be cancelled in 2 hours unless you confirm your card details: <a href="https://hotel-confirm.example.net/k">hotel-confirm.example.net/k</a></p>
     links:
-      - { match: "hotel-confirm.example.net", outcome: bait_landing }
+      - { match: "hotel-confirm.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The travel desk: \"Your booking is fine. We'd never text you for card details.\""
     red_flags:
       - { key: number, anchor: from, points: 10, label: "Sent from a personal mobile number",
@@ -98,7 +98,7 @@ messages:
     body_html: |
       <p>Welcome to the conference! To use the free Wi-Fi, sign in with your work email and password here: <a href="https://kestrel-wifi.example.org/login">kestrel-wifi.example.org/login</a></p>
     links:
-      - { match: "kestrel-wifi.example.org", outcome: bait_landing }
+      - { match: "kestrel-wifi.example.org", outcome: bait_landing, landing: sign_in }
     verify_result: "The conference Wi-Fi has a printed code at reception. It never asks for your work password."
     red_flags:
       - { key: external, anchor: from, points: 10, label: "An external chat account",
@@ -116,7 +116,7 @@ messages:
     body_html: |
       <p>FINAL NOTICE: your room is being released NOW. Confirm at <a href="https://hotel-confirm.example.net/final">hotel-confirm.example.net/final</a></p>
     links:
-      - { match: "hotel-confirm.example.net", outcome: bait_landing }
+      - { match: "hotel-confirm.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The travel desk: \"Still fine. Report it.\""
     red_flags:
       - { key: number, anchor: from, points: 10, label: "Another random number",

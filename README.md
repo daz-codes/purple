@@ -151,8 +151,14 @@ game enforces them from phase 2's P1, and until then everything published is ope
 - **When it arrives:** `arrives: start` (the default), `arrives: { after_handled: 2 }` (once any two
   messages have been dealt with) or `arrives: { after: real_invoice }` (a follow-up). Triggers only
   depend on *that* messages were dealt with, never on whether the player was right.
-- **For a genuine message, what it expects:** `expects: reply` (send a `safe` canned reply), `act` (press the button on its one `portal` link, whose rule has an `action:` label) or
+- **For a genuine message, what it expects:** `expects: reply` (send a `safe` canned reply), `act` (press the button on the page its one link with `outcome: portal` opens) or
   `archive` (nothing to do); its `points`; and optionally `urgent_within_minutes`.
+- **What each link's page looks like, and what it does.** Every link rule needs both, and they're
+  independent. `landing` is only the look: `portal` (whose button is labelled by `action:`), `sign_in`,
+  `download`, `article` or `document`. `outcome` is what the page does, and stays on the server. A
+  genuine sign-in page is `outcome: portal, landing: sign_in`, and a fake portal is
+  `outcome: bait_landing, landing: portal`. Only `portal`, `sign_in` and `download` have a button, so
+  `harmless` links must use `article` or `document`, and every other outcome one of those three.
 - **For a phishing message:** `techniques` and `red_flags`. A phish always expects a report. It can
   say which genuine message it copies (`imitates: real_invoice`); it must then arrive at the start or
   on exactly the same trigger, so the player has to choose between them rather than spot a late
@@ -167,8 +173,8 @@ game enforces them from phase 2's P1, and until then everything published is ope
   `wants:`. Card details are `name`, `role` (public), `staff_number`, `extension` (internal),
   `memorable_word`, `security_answer` (secret) and `mfa_code` (never). A message can also hold details to
   learn, quoted like a red flag: `details: [{ key: payment_codeword, label: "Payment codeword", quote:
-  "BLUEBELL", sensitivity: secret, red_use: "approve fake invoices as you" }]`. A genuine `act` message
-  asks for its needs in fields on its portal page; a lookalike page asks for what its phish wants.
+  "BLUEBELL", sensitivity: secret, red_use: "approve fake invoices as you" }]`. A `portal`
+  or `sign_in` page asks for what its message needs (genuine) or wants (a phish), in the same fields.
   Optional `share_response:` is what comes back when details are sent (the same default otherwise).
 - **Read it, you'll need it later.** Facts set up early should pay off later, so the player has to
   read everything:

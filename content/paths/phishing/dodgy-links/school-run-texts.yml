@@ -35,7 +35,7 @@ messages:
     body_html: |
       <p>Larkhill Security: your new building pass is ready. Activate it with your staff number before 10am: <a href="https://security.larkhill.example/pass">security.larkhill.example/pass</a>. We will only ever text you from LarkSecure.</p>
     links:
-      - { match: "security.larkhill.example", outcome: portal, action: "Activate my building pass" }
+      - { match: "security.larkhill.example", outcome: portal, landing: portal, action: "Activate my building pass" }
     verify_result: "The security desk confirms new passes are being issued."
 
   - key: fake_pass
@@ -49,7 +49,7 @@ messages:
     body_html: |
       <p>Larkhill Security: your pass has been blocked. Unblock it now: <a href="https://larkhill-pass.example.net/unblock">larkhill-pass.example.net/unblock</a></p>
     links:
-      - { match: "larkhill-pass.example.net", outcome: bait_landing }
+      - { match: "larkhill-pass.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The security desk: \"Your pass is fine. We only text from LarkSecure.\""
     red_flags:
       - { key: number, anchor: from, points: 10, label: "Not Larkhill Security's sender",
@@ -95,7 +95,7 @@ messages:
     body_html: |
       <p>Fernhill Bank: a payment of £950 is pending. If this wasn't you, stop it now at <a href="https://fernhill-stop.example.net">fernhill-stop.example.net</a></p>
     links:
-      - { match: "fernhill-stop.example.net", outcome: bait_landing }
+      - { match: "fernhill-stop.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "Your Fernhill Bank app shows no pending payments."
     red_flags:
       - { key: fear, quote: "a payment of £950 is pending", points: 10, label: "Fear of losing money",
@@ -113,7 +113,7 @@ messages:
     body_html: |
       <p>Larkhill Security: last chance. Your pass will be deleted at 9am: <a href="https://larkhill-pass.example.net/now">larkhill-pass.example.net/now</a></p>
     links:
-      - { match: "larkhill-pass.example.net", outcome: bait_landing }
+      - { match: "larkhill-pass.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The security desk: \"Not us. Report it.\""
     red_flags:
       - { key: number, anchor: from, points: 10, label: "Another random number",

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_11_17_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_01_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "plpgsql"
@@ -104,8 +104,9 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_17_120000) do
     t.string "portal_action"
     t.index ["message_id", "key"], name: "index_links_on_message_id_and_key", unique: true
     t.index ["message_id"], name: "index_links_on_message_id"
-    t.check_constraint "(outcome::text = 'portal'::text) = (portal_action IS NOT NULL)", name: "links_portal_action_only_on_portals"
-    t.check_constraint "landing_template::text = ANY (ARRAY['portal'::character varying, 'harmless'::character varying, 'credential_harvest'::character varying, 'malware_download'::character varying]::text[])", name: "links_landing_template"
+    t.check_constraint "(landing_template::text = 'portal'::text) = (portal_action IS NOT NULL)", name: "links_portal_action_only_on_portals"
+    t.check_constraint "(outcome::text = 'harmless'::text) = (landing_template::text = ANY (ARRAY['article'::character varying, 'document'::character varying]::text[]))", name: "links_harmless_without_button"
+    t.check_constraint "landing_template::text = ANY (ARRAY['portal'::character varying, 'sign_in'::character varying, 'download'::character varying, 'article'::character varying, 'document'::character varying]::text[])", name: "links_landing_template"
     t.check_constraint "outcome::text = ANY (ARRAY['portal'::character varying, 'harmless'::character varying, 'bait_landing'::character varying, 'malware'::character varying]::text[])", name: "links_outcome"
   end
 

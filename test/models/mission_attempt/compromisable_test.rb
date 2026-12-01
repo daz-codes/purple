@@ -17,6 +17,18 @@ class MissionAttempt::CompromisableTest < ActiveSupport::TestCase
     assert_raises(MissionAttempt::Rejected, match: /already been sent/) { @attempt.submit_credentials }
   end
 
+  test "a trap that looks like a portal catches the player, and shows what a genuine portal does" do
+    links(:fake_invoice_link).update!(landing_template: "portal", portal_action: "Approve invoice")
+    @attempt.visit(links(:fake_invoice_link).reload)
+    assert @attempt.scorecard.message_result_for("fake_invoice").near_miss?
+
+    @attempt.use_portal
+
+    assert @attempt.current_tab.submitted?
+    assert_not @attempt.used_portal?(messages(:fake_invoice))
+    assert @attempt.scorecard.message_result_for("fake_invoice").compromised?
+  end
+
   test "running a disguised attachment closes it quietly" do
     @attempt.open_attachment(messages(:fake_invoice), "a1")
     @attempt.run_download

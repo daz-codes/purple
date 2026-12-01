@@ -41,7 +41,7 @@ messages:
       <p>Your claim for the training trip (£86.40) is saved as a draft. Submit it with your staff number on the expenses portal.</p>
       <p><a href="https://expenses.larkhill.example/claims/draft/5521">Open my draft claim</a></p>
     links:
-      - { match: "expenses.larkhill.example", outcome: portal, action: "Submit my claim for £86.40" }
+      - { match: "expenses.larkhill.example", outcome: portal, landing: portal, action: "Submit my claim for £86.40" }
     verify_result: "The expenses team confirms claims close at 4pm and your draft is waiting."
 
   - key: claim_rejected
@@ -59,7 +59,7 @@ messages:
       <p>Re-enter your staff number and bank details today or the claim will be cancelled.</p>
       <p><a href="https://larkhill-claims.example.net/verify">https://expenses.larkhill.example/claims</a></p>
     links:
-      - { match: "larkhill-claims.example.net", outcome: bait_landing }
+      - { match: "larkhill-claims.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The expenses team: \"Nothing's been rejected. That's not from us.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",

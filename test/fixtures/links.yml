@@ -13,4 +13,4 @@ fake_invoice_link:
   display_url: Pay now
   actual_url: https://larkhill-portal.example.net/login
   outcome: bait_landing
-  landing_template: credential_harvest
+  landing_template: sign_in

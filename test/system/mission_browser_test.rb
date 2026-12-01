@@ -45,6 +45,16 @@ class MissionBrowserTest < ApplicationSystemTestCase
     within("#mission_inbox") { assert_text "Reported (1)" }
   end
 
+  test "a genuine sign-in page and a lookalike look the same, apart from the address, before and after signing in" do
+    links(:real_invoice_link).update!(landing_template: "sign_in", portal_action: nil)
+    lookalike = sign_in_through("URGENT invoice", "Pay now", "larkhill-portal.example.net")
+    genuine = sign_in_through(messages(:real_invoice).subject, "Review", "portal.larkhill.example")
+
+    assert_equal lookalike, genuine
+    assert_equal %w[ submit_credentials use_portal ],
+      MissionAttempt.sole.attempt_actions.order(:id).pluck(:kind) & %w[ submit_credentials use_portal ]
+  end
+
   test "a disguised attachment asks before it runs, and running it just closes it" do
     within("#mission_reader") { click_on "Open attachment Remittance_4471.pdf.exe" }
 
@@ -56,4 +66,30 @@ class MissionBrowserTest < ApplicationSystemTestCase
     assert_no_selector "dialog"
     assert_no_selector "[role=alert]"
   end
+
+  private
+    # Signs in on the page a message's link opens, returning what the page said before and after,
+    # without its host name.
+    def sign_in_through(subject, link, host)
+      within("#mission_inbox") { click_on subject }
+      within("#mission_reader") do
+        assert_selector "h2", text: subject
+        find(".fake-link", text: link).click
+      end
+
+      page_text = -> { find("dialog .overflow-y-auto").text.gsub(host, "HOST").sub(/\A\S\s+HOST/, "HOST") }
+      within("dialog") { assert_selector "[data-testid=address-bar]", text: host }
+      before = page_text.call
+      assert_no_answers
+      within("dialog") do
+        click_on "Sign in"
+        assert_text "that's been submitted"
+      end
+      after = page_text.call
+      assert_no_selector "[role=alert]"
+      assert_no_answers
+      within("dialog") { click_on "Close tab" }
+      assert_no_selector "dialog"
+      [ before, after ]
+    end
 end

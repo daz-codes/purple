@@ -55,7 +55,7 @@ messages:
       <p>We will only ever ask for it on itportal.larkhill.example.</p>
       <p><a href="https://itportal.larkhill.example/training/register">Register on the IT portal</a></p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, action: "Register my training account" }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: portal, action: "Register my training account" }
     verify_result: "The IT service desk confirms every trainee registers this way."
 
   - key: fake_registration
@@ -72,7 +72,7 @@ messages:
       <p>Your training account will be deleted unless you register in the next 10 minutes.</p>
       <p>Enter your staff number here: <a href="https://larkhill-it.example.net/register">https://itportal.larkhill.example/training/register</a></p>
     links:
-      - { match: "larkhill-it.example.net", outcome: bait_landing }
+      - { match: "larkhill-it.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The IT service desk: \"That isn't us. Nothing gets deleted, and we only use itportal.larkhill.example.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
@@ -114,7 +114,7 @@ messages:
       <p>Congratulations, you've been picked to win a £100 voucher as a new starter!</p>
       <p>Sign in with your Larkhill account to claim it: <a href="https://larkhill-rewards.example.org/claim">Claim my voucher</a></p>
     links:
-      - { match: "larkhill-rewards.example.org", outcome: bait_landing }
+      - { match: "larkhill-rewards.example.org", outcome: bait_landing, landing: sign_in }
     verify_result: "The social club: \"We don't run prize draws, and we'd never ask you to sign in.\""
     red_flags:
       - { key: webmail, anchor: from, points: 10, label: "Display name doesn't match the address",

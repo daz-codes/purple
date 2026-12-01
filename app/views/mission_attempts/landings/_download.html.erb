@@ -8,7 +8,7 @@
     <p class="mt-4 text-sm text-slate-600">This file is ready to open. Only open files you trust.</p>
     <div class="mt-6 flex justify-end gap-3">
       <%= button_to "Cancel", mission_attempt_tab_path(attempt), method: :delete, class: "btn border border-slate-300 hover:bg-slate-100" %>
-      <%= button_to "Open file", mission_attempt_tab_download_run_path(attempt), class: "btn bg-slate-900 text-white hover:bg-slate-700" %>
+      <%= button_to tab.button, mission_attempt_tab_download_run_path(attempt), class: "btn bg-slate-900 text-white hover:bg-slate-700" %>
     </div>
   </div>
 </div>

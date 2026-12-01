@@ -1,12 +1,9 @@
 # The page open in the in-game browser: a link the player clicked, or an attachment they opened.
 # Built from the action that opened it, so it's never stored separately from the log.
 #
-# #landing picks the page the server renders. It reflects the hidden outcome, so it must only ever
-# be used to render the page the player has already chosen to open, never anything else.
+# #landing picks the page the server renders, and says only what it looks like. Whether it's a trap
+# (#trap?) comes from the hidden outcome, so nothing rendered during a mission may depend on that.
 class MissionAttempt::Tab
-  # Pages where the player can fall for it. Opening one and backing out is a near miss.
-  TRAP_LANDINGS = %w[ credential_harvest malware_download ].freeze
-
   attr_reader :message, :source
 
   # source: { "link" => "l1" } or { "attachment" => "a1" }, as recorded in the action's result.
@@ -35,7 +32,7 @@ class MissionAttempt::Tab
     if link
       link.landing_template
     elsif attachment
-      attachment["outcome"] == "malware" ? "malware_download" : "file_preview"
+      attachment["outcome"] == "malware" ? "download" : "document"
     end
   end
 
@@ -44,8 +41,21 @@ class MissionAttempt::Tab
     landing.present?
   end
 
+  # Whether the player can fall for it here. Opening a trap and backing out is a near miss.
   def trap?
-    landing.in?(TRAP_LANDINGS)
+    link ? link.trap? : attachment.present? && attachment["outcome"] == "malware"
+  end
+
+  # What pressing the page's button does, as the kind of action to record. The outcome decides it, not
+  # the page: a genuine sign-in or download does what its message asks, just as a portal does.
+  def press_kind
+    if !trap?
+      :use_portal
+    elsif landing == "download"
+      :run_download
+    else
+      :submit_credentials
+    end
   end
 
   def same_page?(other)
@@ -81,18 +91,15 @@ class MissionAttempt::Tab
   end
 
   # The details the page asks for, as labelled fields each filled by picking a chip: what a genuine
-  # portal needs, or what a lookalike page wants. Only shown on the page the player chose to open.
+  # message needs, or what a phish wants. Only shown on the page the player chose to open.
   def fields
-    keys = case landing
-    when "portal" then message.needs
-    when "credential_harvest" then message.wants
-    else []
-    end
-    keys.filter_map { |key| message.mission.detail(key) }
+    return [] unless link&.form?
+
+    (message.phish? ? message.wants : message.needs).filter_map { |key| message.mission.detail(key) }
   end
 
-  # The button on a portal page.
-  def portal_action
-    link&.portal_action if landing == "portal"
+  # The label on the page's button, if it has one.
+  def button
+    link ? link.button : Link::BUTTONS[landing]
   end
 end

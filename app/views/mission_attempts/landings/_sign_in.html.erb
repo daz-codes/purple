@@ -1,4 +1,4 @@
-<%# A lookalike sign-in page. The inputs deliberately have no name attribute, so the browser never
+<%# A sign-in page, genuine or not: nothing here may differ between the two. The inputs deliberately have no name attribute, so the browser never
     submits what's typed: only the button press reaches the server, with the chips picked for any
     other details the page asks for. %>
 <%= render "mission_attempts/landings/site_header", tab: %>
@@ -17,7 +17,7 @@
                placeholder="Never enter a real password" aria-label="Password on this page">
       </label>
       <%= render "mission_attempts/landings/detail_fields", attempt:, tab: %>
-      <button type="submit" class="btn w-full bg-blue-700 text-white hover:bg-blue-600">Sign in</button>
+      <button type="submit" class="btn w-full bg-blue-700 text-white hover:bg-blue-600"><%= tab.button %></button>
     <% end %>
   </div>
 </div>

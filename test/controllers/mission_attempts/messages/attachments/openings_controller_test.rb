@@ -11,6 +11,6 @@ class MissionAttempts::Messages::Attachments::OpeningsControllerTest < ActionDis
 
     assert_response :success
     assert_select "turbo-stream[target=mission_browser] template dialog", text: /Invoice_4471\.pdf/
-    assert_equal "file_preview", @attempt.reload.current_tab.landing
+    assert_equal "document", @attempt.reload.current_tab.landing
   end
 end

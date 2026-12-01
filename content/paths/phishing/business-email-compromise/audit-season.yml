@@ -39,7 +39,7 @@ messages:
       <p>All audit documents go through the audit portal, and nowhere else.</p>
       <p><a href="https://audit.larkhill.example/requests/18">Upload to the audit portal</a></p>
     links:
-      - { match: "audit.larkhill.example", outcome: portal, action: "Upload the bank reconciliations" }
+      - { match: "audit.larkhill.example", outcome: portal, landing: portal, action: "Upload the bank reconciliations" }
     verify_result: "Priya confirms she's coordinating the audit requests."
 
   - key: fake_auditor
@@ -55,7 +55,7 @@ messages:
       <p>As part of the audit, please share the full list of customer bank details using our secure file share today.</p>
       <p><a href="https://calderwynn-audit.example.net/share">Open the secure file share</a></p>
     links:
-      - { match: "calderwynn-audit.example.net", outcome: bait_landing }
+      - { match: "calderwynn-audit.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "Calder & Wynn (audit letter number): \"We don't use a file share, and we'd never ask for that.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike auditor domain",
@@ -111,7 +111,7 @@ messages:
       <p>As part of the audit, all finance accounts must be re-verified today. You'll get several sign-in prompts: approve them all.</p>
       <p><a href="https://larkhill-secure.example.org/verify">Start re-verification</a></p>
     links:
-      - { match: "larkhill-secure.example.org", outcome: bait_landing }
+      - { match: "larkhill-secure.example.org", outcome: bait_landing, landing: sign_in }
     verify_result: "The IT service desk: \"There's no re-verification. Never approve a sign-in prompt you didn't start.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Not Larkhill's domain",

@@ -39,7 +39,7 @@ messages:
       <p>We will never ask for your password, by email or anywhere else.</p>
       <p><a href="https://itportal.larkhill.example/migration/book">Book my migration slot</a></p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, action: "Book Wednesday 2pm" }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: portal, action: "Book Wednesday 2pm" }
     verify_result: "The service desk confirms everyone needs to book a slot."
 
   - key: fake_migration
@@ -57,7 +57,7 @@ messages:
       <p>If you don't, your old emails will be lost.</p>
       <p><a href="https://larkhill-mail.example.net/confirm">Confirm and keep my emails</a></p>
     links:
-      - { match: "larkhill-mail.example.net", outcome: bait_landing }
+      - { match: "larkhill-mail.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "Dev from IT: \"That's not ours. The migration never needs your password.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
@@ -113,7 +113,7 @@ messages:
       <p>Your mailbox is 99% full and will stop receiving email today.</p>
       <p>Click below to get 10GB of free storage: <a href="https://storage-upgrade.example.org/larkhill">Upgrade my storage</a></p>
     links:
-      - { match: "storage-upgrade.example.org", outcome: bait_landing }
+      - { match: "storage-upgrade.example.org", outcome: bait_landing, landing: sign_in }
     verify_result: "The service desk: \"Your mailbox is fine, and that's not one of ours.\""
     red_flags:
       - { key: webmail, anchor: from, points: 10, label: "Not a Larkhill address",

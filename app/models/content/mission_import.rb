@@ -30,11 +30,6 @@ module Content
     STORY_LINK_KEYS = %i[ message quote ].freeze
     HINT_KEYS = %i[ body penalty_percent ].freeze
 
-    # The landing page each link outcome opens in the in-game browser.
-    LANDINGS = {
-      "portal" => "portal", "harmless" => "harmless",
-      "bait_landing" => "credential_harvest", "malware" => "malware_download"
-    }.freeze
     LEGIT_LINK_OUTCOMES = %w[ portal harmless ].freeze
     PHISH_LINK_OUTCOMES = %w[ bait_landing malware harmless ].freeze
     ATTACHMENT_OUTCOMES = %w[ harmless malware ].freeze
@@ -302,8 +297,9 @@ module Content
           rule_node.allow_only!(*LINK_KEYS)
           outcome = one_of(rule_node, :outcome, allowed_outcomes,
             hint: message.legit? ? "legitimate messages" : "phishing messages")
-          { node: rule_node, match: rule_node.required(:match), outcome:, portal_action: portal_action_for(rule_node, outcome),
-            landing: landing_for(rule_node, outcome) }
+          landing = landing_for(rule_node, outcome)
+          { node: rule_node, match: rule_node.required(:match), outcome:, landing:,
+            portal_action: portal_action_for(rule_node, landing) }
         end
 
         links = extracted_links.map do |extracted|
@@ -329,21 +325,24 @@ module Content
         message.links.where.not(id: links.map(&:id)).destroy_all
       end
 
-      # The button on a portal page: what the player does there ("Confirm the delivery slot").
-      def portal_action_for(rule_node, outcome)
+      # The button on a page that looks like a portal, genuine or not ("Confirm the delivery slot").
+      def portal_action_for(rule_node, landing)
         action = rule_node.optional(:action)
-        if outcome == "portal"
-          rule_node.error!("action is required when outcome is portal (the button on the portal page)") unless action
+        if landing == "portal"
+          rule_node.error!("action is required when landing is portal (the button on the page)") unless action
           fictional(rule_node, :action, action)
         elsif action
-          rule_node.error!("action can only be set when outcome is portal")
+          rule_node.error!("action can only be set when landing is portal")
         end
       end
 
+      # What the page looks like. It's always authored, never worked out from the outcome, so the look
+      # can't give the outcome away. A page needs a button exactly when there's something to do or fall for.
       def landing_for(rule_node, outcome)
-        landing = rule_node.optional(:landing, String, default: LANDINGS.fetch(outcome))
-        unless landing == LANDINGS.fetch(outcome)
-          rule_node.error!("landing for a #{outcome} link must be #{LANDINGS.fetch(outcome)} (got #{landing})")
+        landing = one_of(rule_node, :landing, Link::LANDING_TEMPLATES)
+        if (outcome == "harmless") == landing.in?(Link::ACTION_TEMPLATES)
+          allowed = outcome == "harmless" ? Link::LANDING_TEMPLATES - Link::ACTION_TEMPLATES : Link::ACTION_TEMPLATES
+          rule_node.error!("landing for a #{outcome} link must be one of #{allowed.join(", ")} (got #{landing})")
         end
         landing
       end
