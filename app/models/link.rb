@@ -11,6 +11,9 @@
 # templates have the same button wherever they appear. Some templates also show text authored for the
 # page (#page): the app asking for permissions, or the steps of a human check. It's on the page the
 # player opens, so it's a clue they can judge, never an answer.
+#
+# SECRET: task says what a genuine page is for, when its button can't ("Submit my claim", on a sign-in
+# page). Only genuine pages have one, so it must never reach the browser before the debrief.
 class Link < ApplicationRecord
   # Templates with a button to press, by the move that presses it. These are the only ones where an
   # outcome other than harmless can happen.
@@ -51,6 +54,7 @@ class Link < ApplicationRecord
     if: :outcome_harmless?
   validates :portal_action, presence: true, if: :portal_page?
   validates :portal_action, absence: true, unless: :portal_page?
+  validates :task, absence: true, unless: :task_allowed?
   validate :page_has_its_fields
 
   def trap?
@@ -65,6 +69,16 @@ class Link < ApplicationRecord
   # The key of the detail its page always asks for, if there is one.
   def required_detail
     REQUIRED_DETAILS[landing_template]
+  end
+
+  # Whether it needs a task: a genuine page whose button doesn't say what it's for.
+  def task_allowed?
+    outcome_portal? && !portal_page?
+  end
+
+  # What a genuine page is for, as a task: "Submit my claim for £86.40".
+  def purpose
+    task.presence || button
   end
 
   # The label on its page's button, if it has one.

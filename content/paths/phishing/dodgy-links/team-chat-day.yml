@@ -35,7 +35,7 @@ messages:
     body_html: |
       <p>Hi! Your home laptop needs its monthly health check. Download the signed checker from the IT portal and open it: <a href="https://itportal.larkhill.example/health/HealthCheck.msi">Get the health check</a>. The IT bot will never ask for your password.</p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, landing: download }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: download, task: "Run my laptop health check" }
     verify_result: "The service desk confirms the IT bot runs monthly checks."
 
   - key: fake_it_bot

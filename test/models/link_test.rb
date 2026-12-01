@@ -38,6 +38,17 @@ class LinkTest < ActiveSupport::TestCase
     assert_not link.valid?
   end
 
+  test "only a genuine page that isn't a portal can have a task, and the database enforces it" do
+    genuine = links(:real_invoice_link)
+    assert_equal "Approve invoice", genuine.purpose
+    assert_raises(ActiveRecord::StatementInvalid) { Link.transaction(requires_new: true) { genuine.update_column(:task, "Approve it") } }
+
+    genuine.reload.update!(task: "Approve invoice #4471", **landing("sign_in"))
+    assert_equal "Approve invoice #4471", genuine.purpose
+
+    assert_not links(:fake_invoice_link).tap { |fake| fake.task = "Approve it" }.valid?
+  end
+
   test "a page has a button exactly when its outcome isn't harmless, and the database enforces it" do
     link = links(:fake_invoice_link)
     link.landing_template = "article"

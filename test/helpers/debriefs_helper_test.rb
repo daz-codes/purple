@@ -77,6 +77,14 @@ class DebriefsHelperTest < ActionView::TestCase
     assert_includes story("real_invoice", action("report_message", "real_invoice")).join, "but you reported it. False alarms"
   end
 
+  test "a genuine page whose button doesn't say what it's for is described by its task" do
+    links(:real_invoice_link).update!(task: "Approve invoice #4471", **landing("sign_in"))
+    @mission.reload
+
+    assert_includes story("real_invoice", action("use_portal", "real_invoice")).join,
+      "needed you to “Approve invoice #4471” through its link"
+  end
+
   test "an urgent message done late says how long it took" do
     result = result("real_invoice", action("use_portal", "real_invoice", at: 13 * 60 + 5))
 

@@ -165,7 +165,9 @@ game enforces them from phase 2's P1, and until then everything published is ope
   - `article` and `document`, which have no button, so they're for `harmless` links only. Every other
     outcome needs one of the others.
 
-  A genuine sign-in page is `outcome: portal, landing: sign_in`, and a fake portal is
+  A genuine page that isn't a portal also needs a `task:`, what the player does there ("Submit my claim
+  for £86.40"), for the debrief: its button ("Sign in") can't say. A genuine sign-in page is
+  `outcome: portal, landing: sign_in`, and a fake portal is
   `outcome: bait_landing, landing: portal`.
 - **For a phishing message:** `techniques` and `red_flags`. A phish always expects a report. It can
   say which genuine message it copies (`imitates: real_invoice`); it must then arrive at the start or

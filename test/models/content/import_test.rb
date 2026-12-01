@@ -176,6 +176,7 @@ class Content::ImportTest < ActiveSupport::TestCase
       [ @mission["messages"].first, @mission["messages"].last ].each do |message|
         message["links"].first.merge!("landing" => landing, "page" => page.deep_dup).delete("action")
       end
+      @mission["messages"].first["links"].first["task"] = "Pay the invoice"
       import!
 
       imported = Link.joins(message: :mission).where(missions: { slug: "month-end" })
@@ -188,8 +189,25 @@ class Content::ImportTest < ActiveSupport::TestCase
     @mission["messages"].last["wants"] = %w[ staff_number ]
     assert_nothing_raised { import! }
 
-    @mission["messages"].first["links"].first.merge!("landing" => "download").delete("action")
+    @mission["messages"].first["links"].first.merge!("landing" => "download", "task" => "Run the check").delete("action")
     assert_import_error "needs details, but its download page has no fields to put them in"
+  end
+
+  test "a genuine page whose button doesn't say what it's for needs a task, and nothing else may have one" do
+    @mission["messages"].first["links"].first["task"] = "Approve the invoice"
+    assert_import_error "task is only for genuine pages that aren't portals"
+
+    genuine, fake = @mission["messages"].first["links"].first, @mission["messages"].last["links"].first
+    [ genuine, fake ].each { |link| link.merge!("landing" => "sign_in").delete("action") }
+    genuine.delete("task")
+    assert_import_error "task is required when a genuine page isn't a portal"
+
+    genuine["task"] = "Approve the invoice"
+    import!
+    assert_equal "Approve the invoice", Message.find_by!(key: "real_invoice").links.sole.purpose
+
+    fake["task"] = "Approve the invoice"
+    assert_import_error "task is only for genuine pages"
   end
 
   test "page text rules: exactly the template's text, fiction only, and no real commands" do

@@ -81,7 +81,7 @@ messages:
     body_html: |
       <p>Larkhill Facilities: please check where you can park while the top level is closed. Sign in to see the map: <a href="https://parking.larkhill.example/map">parking.larkhill.example/map</a></p>
     links:
-      - { match: "parking.larkhill.example", outcome: portal, landing: sign_in }
+      - { match: "parking.larkhill.example", outcome: portal, landing: sign_in, task: "Check the car park map" }
     verify_result: "Facilities confirms the map is on the parking portal."
 
   - key: sam_text

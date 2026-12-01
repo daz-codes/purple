@@ -81,7 +81,7 @@ messages:
     body_html: |
       <p>Larkhill Travel: your conference badge is ready. Sign in to collect it before you board: <a href="https://travel.larkhill.example/badge/88">travel.larkhill.example/badge/88</a></p>
     links:
-      - { match: "travel.larkhill.example", outcome: portal, landing: sign_in }
+      - { match: "travel.larkhill.example", outcome: portal, landing: sign_in, task: "Collect my conference badge" }
     verify_result: "The travel desk confirms everyone going gets a badge by text."
 
   - key: jamie_text

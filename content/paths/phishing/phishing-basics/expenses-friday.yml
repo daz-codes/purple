@@ -41,7 +41,7 @@ messages:
       <p>Your claim for the training trip (£86.40) is saved as a draft. Sign in to the expenses portal with your staff number to submit it.</p>
       <p><a href="https://expenses.larkhill.example/claims/draft/5521">Open my draft claim</a></p>
     links:
-      - { match: "expenses.larkhill.example", outcome: portal, landing: sign_in }
+      - { match: "expenses.larkhill.example", outcome: portal, landing: sign_in, task: "Submit my claim for £86.40" }
     verify_result: "The expenses team confirms claims close at 4pm and your draft is waiting."
 
   - key: claim_rejected

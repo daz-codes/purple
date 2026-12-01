@@ -90,7 +90,7 @@ messages:
       <p>Good morning! Hot desks for tomorrow are now open for booking. Let the Larkhill Desks app add one to your calendar:</p>
       <p><a href="https://desks.larkhill.example/book">Book a desk</a></p>
     links:
-      - { match: "desks.larkhill.example", outcome: portal, landing: consent,
+      - { match: "desks.larkhill.example", outcome: portal, landing: consent, task: "Book a hot desk for tomorrow",
           page: { app: "Larkhill Desks", permissions: ["See your name and team", "Add desk bookings to your calendar"] } }
     verify_result: "Facilities confirms the desk bot posts every morning."
 

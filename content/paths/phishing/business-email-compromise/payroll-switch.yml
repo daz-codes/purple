@@ -41,7 +41,7 @@ messages:
       <p>Staff change their bank details themselves on the HR portal. We never change them because of an email.</p>
       <p><a href="https://hr.larkhill.example/payroll/approve">Review and approve payroll</a></p>
     links:
-      - { match: "hr.larkhill.example", outcome: portal, landing: popup, page: { address: "https://login.larkhill.example/" } }
+      - { match: "hr.larkhill.example", outcome: portal, landing: popup, task: "Approve payroll for 214 people", page: { address: "https://login.larkhill.example/" } }
     verify_result: "HR confirms payroll is waiting for your approval."
 
   - key: fake_bank_change

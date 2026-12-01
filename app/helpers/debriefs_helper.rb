@@ -271,7 +271,7 @@ module DebriefsHelper
       when "submit_credentials" then [ "#{tab&.landing.in?(Link::SUBMIT_TEMPLATES) ? "Pressed “#{tab.button}”" : "Entered a password"} on #{tab_label(tab)}: compromised", :bad ]
       when "run_download" then [ "#{tab&.landing == "human_check" ? "Followed the steps on" : "Ran"} #{tab_label(tab)}: compromised", :bad ]
       when "open_file" then [ "Opened #{tab_label(tab)}", :neutral ]
-      when "use_portal" then [ "Pressed “#{tab&.button || "the button"}” on #{tab_label(tab)}", :good ]
+      when "use_portal" then [ "Pressed “#{tab&.button || "the button"}” on #{tab_label(tab)}#{": #{tab.link.task}" if tab&.link&.task}", :good ]
       when "flag_element"
         part = result ? flag_label(result.message, MissionAttempt::Flag.from_result(action.result)) : "part of it"
         [ "#{unflag ? "Took the flag off" : "Flagged"} #{part} in #{subject}", :neutral ]
@@ -424,7 +424,7 @@ module DebriefsHelper
     end
 
     def portal_action_phrase(message)
-      action = message.links.find(&:outcome_portal?)&.button
+      action = message.links.find(&:outcome_portal?)&.purpose
       action ? "“#{action}” through its link" : "use its link"
     end
 

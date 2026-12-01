@@ -49,7 +49,7 @@ class MissionBrowserTest < ApplicationSystemTestCase
   end
 
   test "a genuine sign-in page and a lookalike look the same, apart from the address, before and after signing in" do
-    links(:real_invoice_link).update!(landing_template: "sign_in", portal_action: nil)
+    links(:real_invoice_link).update!(landing_template: "sign_in", portal_action: nil, task: "SECRET TASK")
     lookalike = sign_in_through("URGENT invoice", "Pay now", "larkhill-portal.example.net")
     genuine = sign_in_through(messages(:real_invoice).subject, "Review", "portal.larkhill.example")
 
@@ -122,6 +122,7 @@ class MissionBrowserTest < ApplicationSystemTestCase
       within("dialog") { assert_selector "[data-testid=address-bar]", text: host }
       before = page_text.call
       assert_no_answers
+      assert_not_includes page.html, "SECRET TASK"
       within("dialog") do
         pick_password
         click_on "Sign in"

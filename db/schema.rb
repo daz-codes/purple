@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_01_130001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "plpgsql"
@@ -103,6 +103,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_120000) do
     t.datetime "updated_at", null: false
     t.string "portal_action"
     t.jsonb "page", default: {}, null: false
+    t.string "task"
     t.index ["message_id", "key"], name: "index_links_on_message_id_and_key", unique: true
     t.index ["message_id"], name: "index_links_on_message_id"
     t.check_constraint "(landing_template::text = 'portal'::text) = (portal_action IS NOT NULL)", name: "links_portal_action_only_on_portals"
@@ -110,6 +111,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_120000) do
     t.check_constraint "jsonb_typeof(page) = 'object'::text", name: "links_page_object"
     t.check_constraint "landing_template::text = ANY (ARRAY['portal'::character varying, 'sign_in'::character varying, 'download'::character varying, 'article'::character varying, 'document'::character varying, 'viewer'::character varying, 'popup'::character varying, 'payment'::character varying, 'consent'::character varying, 'human_check'::character varying]::text[])", name: "links_landing_template"
     t.check_constraint "outcome::text = ANY (ARRAY['portal'::character varying, 'harmless'::character varying, 'bait_landing'::character varying, 'malware'::character varying]::text[])", name: "links_outcome"
+    t.check_constraint "task IS NULL OR outcome::text = 'portal'::text AND landing_template::text <> 'portal'::text", name: "links_task_only_where_needed"
   end
 
   create_table "message_techniques", force: :cascade do |t|

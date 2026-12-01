@@ -86,7 +86,7 @@ messages:
       <p>If you look after the boardroom diary, please rebook Thursday's board meeting (10am to midday) today.</p>
       <p><a href="https://rooms.larkhill.example/book?room=boardroom">Rebook the boardroom</a></p>
     links:
-      - { match: "rooms.larkhill.example", outcome: portal, landing: sign_in }
+      - { match: "rooms.larkhill.example", outcome: portal, landing: sign_in, task: "Book the boardroom for Thursday" }
     needs: [staff_number]
     verify_result: "Facilities confirms the new rooms portal went live today, and old bookings need redoing."
 

@@ -15,7 +15,7 @@ module Content
                        red_flags answer_in needs wants details share_response ].freeze
     DETAIL_KEYS = %i[ key label quote in sensitivity red_use ].freeze
     ARRIVAL_KEYS = %i[ after_handled after ].freeze
-    LINK_KEYS = %i[ match outcome landing action page ].freeze
+    LINK_KEYS = %i[ match outcome landing action task page ].freeze
     MAX_PAGE_LIST = 6
     # A human check's steps are only words, but they must never be instructions that would work.
     REAL_COMMANDS = /\b(?:powershell|pwsh|cmd|mshta|rundll32|regsvr32|certutil|bitsadmin|msiexec|wscript|cscript|osascript|curl|wget|bash|zsh|python\d?|iex|iwr|invoke-\w+)\b/i
@@ -302,7 +302,8 @@ module Content
             hint: message.legit? ? "legitimate messages" : "phishing messages")
           landing = landing_for(rule_node, outcome)
           { node: rule_node, match: rule_node.required(:match), outcome:, landing:,
-            portal_action: portal_action_for(rule_node, landing), page: page_for(rule_node, landing) }
+            portal_action: portal_action_for(rule_node, landing),
+            task: task_for(rule_node, outcome, landing), page: page_for(rule_node, landing) }
         end
 
         links = extracted_links.map do |extracted|
@@ -315,7 +316,8 @@ module Content
           link = message.links.find_or_initialize_by(key: extracted.key)
           rule[:node].saving do
             link.update!(display_url: extracted.text, actual_url: extracted.href, outcome: rule[:outcome],
-                         portal_action: rule[:portal_action], landing_template: rule[:landing], page: rule[:page])
+                         portal_action: rule[:portal_action], landing_template: rule[:landing],
+                         task: rule[:task], page: rule[:page])
           end
           link
         end
@@ -336,6 +338,17 @@ module Content
           fictional(rule_node, :action, action)
         elsif action
           rule_node.error!("action can only be set when landing is portal")
+        end
+      end
+
+      # What a genuine page is for ("Submit my claim"), for the debrief, when its button can't say.
+      def task_for(rule_node, outcome, landing)
+        task = rule_node.optional(:task)
+        if outcome == "portal" && landing != "portal"
+          rule_node.error!("task is required when a genuine page isn't a portal (what the player does there, for the debrief)") unless task
+          fictional(rule_node, :task, task)
+        elsif task
+          rule_node.error!("task is only for genuine pages that aren't portals (a portal's action says it)")
         end
       end
 

@@ -114,7 +114,7 @@ messages:
       <p><a href="https://hr.larkhill.example/onboarding/5521">Open my onboarding form</a></p>
       <p>You might also like to read the <a href="https://intranet.larkhill.example/handbook">staff handbook</a> when you get a moment.</p>
     links:
-      - { match: "hr.larkhill.example", outcome: portal, landing: human_check,
+      - { match: "hr.larkhill.example", outcome: portal, landing: human_check, task: "Submit my onboarding form",
           page: { steps: ["Tick the box above.", "Press Continue to send your onboarding form."] } }
       - { match: "intranet.larkhill.example", outcome: harmless, landing: article }
     verify_result: "HR confirms they sent your onboarding form."
@@ -155,7 +155,7 @@ messages:
       <p>Nobody will ever ask you for the codes it shows: they're only for you to type into our own sign-in pages.</p>
       <p><a href="https://itportal.larkhill.example/mfa/enrol">Add my authenticator</a></p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, landing: sign_in }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: sign_in, task: "Add my authenticator" }
     verify_result: "The IT service desk confirms every new starter gets this email after setting their password."
 
   - key: missed_delivery

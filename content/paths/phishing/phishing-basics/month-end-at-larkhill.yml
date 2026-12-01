@@ -40,7 +40,7 @@ messages:
       <p>As always, we will never change our bank details by email.</p>
       <p><a href="https://portal.larkhill.example/invoices/4471">Review invoice</a></p>
     links:
-      - { match: "portal.larkhill.example", outcome: portal, landing: payment, page: { payee: "Tidemark Supply", amount: "£3,280.00" } }
+      - { match: "portal.larkhill.example", outcome: portal, landing: payment, task: "Pay invoice #4471", page: { payee: "Tidemark Supply", amount: "£3,280.00" } }
     needs: [payment_codeword]
     verify_result: "Tidemark's accounts team confirms invoice #4471 is genuine."
 
@@ -109,7 +109,7 @@ messages:
       <p>Please sign the updated hybrid working policy by end of day. Sign in to the HR portal with your staff number to add your signature.</p>
       <p><a href="https://hr.larkhill.example/sign/2291">Open policy</a></p>
     links:
-      - { match: "hr.larkhill.example", outcome: portal, landing: sign_in }
+      - { match: "hr.larkhill.example", outcome: portal, landing: sign_in, task: "Sign the hybrid working policy" }
     needs: [staff_number]
     verify_result: "HR confirms everyone needs to sign the new policy today."
 
