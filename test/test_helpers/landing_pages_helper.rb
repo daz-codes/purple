@@ -7,7 +7,7 @@ module LandingPagesHelper
     "popup" => { "address" => "https://login.larkhill.example/" },
     "payment" => { "payee" => "Tidemark Supply", "amount" => "£1,240.00" },
     "consent" => { "app" => "Larkhill Calendar", "permissions" => [ "See your calendar" ] },
-    "human_check" => { "steps" => [ "Tick the box.", "Press Continue." ] }
+    "human_check" => { "steps" => [ "Tick the box above.", "Press Enter, then press Continue." ] }
   }.freeze
 
   def landing(template)

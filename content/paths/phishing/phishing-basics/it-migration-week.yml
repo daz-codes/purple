@@ -11,7 +11,7 @@ briefing: >
 learning_summary: >
   During a real IT change, fake IT emails are hard to tell apart. Real instructions come from the
   real address, point to the real portal and tell you what IT will never ask for. Hold them to
-  that: anything that asks for your password or a code by email is a fake, however busy the week is.
+  that: an email asking you to confirm your password is a fake, however busy the week is.
 
 persona:
   name: "Robin Ashby"
@@ -43,11 +43,11 @@ messages:
     to_address: "all-staff@larkhill.example"
     subject: "Your mailbox moves on Wednesday: book your slot"
     body_html: |
-      <p>Your mailbox moves to the new system on Wednesday. Please book a migration slot on the IT portal using your staff number.</p>
-      <p>We will never ask for your password, by email or anywhere else.</p>
+      <p>Your mailbox moves to the new system on Wednesday. Please sign in to the IT portal with your staff number to book a migration slot.</p>
+      <p>You sign in to the portal as usual, but we will never email you asking you to confirm your password.</p>
       <p><a href="https://itportal.larkhill.example/migration/book">Book my migration slot</a></p>
     links:
-      - { match: "itportal.larkhill.example", outcome: portal, landing: portal, action: "Book Wednesday 2pm" }
+      - { match: "itportal.larkhill.example", outcome: portal, landing: sign_in, task: "Book my migration slot" }
     verify_result: "The service desk confirms everyone needs to book a slot."
 
   - key: fake_migration
@@ -65,14 +65,14 @@ messages:
       <p>If you don't, your old emails will be lost.</p>
       <p><a href="https://larkhill-mail.example.net/confirm">Confirm and keep my emails</a></p>
     links:
-      - { match: "larkhill-mail.example.net", outcome: bait_landing, landing: portal, action: "Confirm and keep my emails" }
-    verify_result: "Dev from IT: \"That's not ours. The migration never needs your password.\""
+      - { match: "larkhill-mail.example.net", outcome: bait_landing, landing: sign_in }
+    verify_result: "Dev from IT: \"That's not ours. We'd never email you to confirm your password.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
           explanation: "larkhill-mail.example.net isn't larkhill.example." }
       - { key: password, quote: "confirm your current password", points: 15, label: "Asks for your password",
-          explanation: "IT said in its own email that it will never ask for your password.",
-          contradicts: { message: migration_steps, quote: "We will never ask for your password, by email or anywhere else." } }
+          explanation: "IT said in its own email that it will never email you asking you to confirm your password.",
+          contradicts: { message: migration_steps, quote: "we will never email you asking you to confirm your password" } }
       - { key: threat, quote: "your old emails will be lost", points: 5, label: "A threat to rush you",
           explanation: "Fear of losing your emails is there to make you click." }
 
@@ -149,5 +149,5 @@ messages:
           explanation: "Your slot is on Wednesday, and you choose it yourself on the IT portal." }
 
 hints:
-  - { body: "What did IT's own email say it would never ask for?", penalty_percent: 20 }
+  - { body: "What did IT's own email say it would never email you about?", penalty_percent: 20 }
   - { body: "Priya's question is answered in an email you've already read.", penalty_percent: 20 }

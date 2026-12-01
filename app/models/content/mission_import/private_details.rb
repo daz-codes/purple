@@ -33,7 +33,8 @@ class Content::MissionImport
       #   reply, so "secrets go into the system, never into a message" is always true;
       # - each way of asking offers somewhere to answer: replies (with the "Send details" box) or a page;
       # - some pages always ask for the password or the bank account, so a mission with one needs a persona,
-      #   and no message lists either among its needs;
+      #   and no message lists either among its needs. A phish may only want one if every page it can
+      #   be given on always asks for it: no genuine page of any other look could have that field;
       # - a message that asks for details by reply offers "Why do you need this?" (outcome ask_why);
       # - within the mission, every internal detail a phish wants is needed by a genuine message, and the
       #   other way round, so being asked for one never says who's asking.
@@ -49,6 +50,14 @@ class Content::MissionImport
           end
           if (built_in = message.needs & Link::REQUIRED_DETAILS.values).any?
             node.error!("pages that need the #{built_in.to_sentence} always ask for it: leave it out of needs")
+          end
+
+          message.links.select(&:form?).each do |form|
+            stray = message.wants & (Link::REQUIRED_DETAILS.values - [ form.required_detail ])
+            next if stray.empty?
+
+            node.error!("wants #{stray.to_sentence}, but a genuine #{form.landing_template} page never asks for that: " \
+                        "use a page that always does")
           end
 
           asks = message.needs + message.wants

@@ -17,8 +17,16 @@ module Content
     ARRIVAL_KEYS = %i[ after_handled after ].freeze
     LINK_KEYS = %i[ match outcome landing action task page ].freeze
     MAX_PAGE_LIST = 6
-    # A human check's steps are only words, but they must never be instructions that would work.
-    REAL_COMMANDS = /\b(?:powershell|pwsh|cmd|mshta|rundll32|regsvr32|certutil|bitsadmin|msiexec|wscript|cscript|osascript|curl|wget|bash|zsh|python\d?|iex|iwr|invoke-\w+)\b/i
+    # Every step a human check can show, word for word. Steps are only words, but a player could type
+    # what they say, so they must never be instructions that would work. No list of real commands could
+    # be complete, so new steps are added here, where they're reviewed. Any command must be made up.
+    HUMAN_CHECK_STEPS = [
+      "Tick the box above.",
+      "Press Continue to send your onboarding form.",
+      "Press the Windows key and R together.",
+      "Paste the code we copied for you: verify-mailbox --claim 10GB",
+      "Press Enter, then press Continue."
+    ].freeze
     ATTACHMENT_KEYS = %i[ name type size outcome ].freeze
     REPLY_KEYS = %i[ text outcome response ].freeze
     # An inbox mission is played in an email client and a messages mission on a phone, and each only shows
@@ -368,8 +376,8 @@ module Content
         if landing == "popup" && !page["address"].start_with?("https://")
           node.error!("address must start with https://, like the address bars it imitates")
         end
-        if landing == "human_check" && (command = page["steps"].join("\n")[REAL_COMMANDS])
-          node.error!("steps mention a real command (#{command}): use a made-up one that can't do anything")
+        if landing == "human_check" && (unapproved = page["steps"] - HUMAN_CHECK_STEPS).any?
+          node.error!("steps must all be in HUMAN_CHECK_STEPS, so they're reviewed (got #{unapproved.first.inspect})")
         end
         page
       end

@@ -63,7 +63,7 @@ class MissionBrowserTest < ApplicationSystemTestCase
       "popup" => [ "https://login.larkhill.example/", "Password" ],
       "payment" => [ "£1,240.00", "Company bank account" ],
       "consent" => [ "Larkhill Calendar wants access", nil ],
-      "human_check" => [ "Tick the box.", nil ] }.each do |template, (text, field)|
+      "human_check" => [ "Tick the box above.", nil ] }.each do |template, (text, field)|
       link = links(:fake_invoice_link)
       link.update!(outcome: template == "human_check" ? "malware" : "bait_landing", **landing(template))
       MissionAttempt.sole.attempt_actions.where(kind: %w[ click_link close_landing submit_credentials run_download share_details ]).delete_all

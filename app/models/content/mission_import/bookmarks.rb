@@ -9,29 +9,45 @@ class Content::MissionImport
       #   { name: "HR portal", url: "https://hr.larkhill.example/", settles: [hr_policy, fake_survey],
       #     waiting: [{ message: hr_policy, text: "Hybrid working policy, to sign" }] }
       # settles lists the messages the site can settle, genuine or not. Each thing waiting is about one
-      # of the genuine ones. Both stay on the server, and each bookmark gets a neutral id (b1, b2…).
+      # of the genuine ones. Both stay on the server. Each bookmark gets a neutral id made from its URL,
+      # which the player sees anyway. The action log refers to bookmarks by id, and content is
+      # re-imported on every boot, so an id must never move to another site when the list changes.
       def import_bookmarks
-        bookmarks = @node.each_item(:bookmarks, required: false) do |node, index|
+        bookmarks = @node.each_item(:bookmarks, required: false) do |node, _|
           node.allow_only!(*BOOKMARK_KEYS)
           settles = node.optional(:settles, Array, default: []).map(&:to_s)
           settles.each { |key| bookmarked_message(node, :settles, key) }
           node.check_unique!("settles", settles)
 
-          { "id" => "b#{index + 1}", "name" => fictional(node, :name, node.required(:name)), "url" => bookmark_url(node),
+          url = bookmark_url(node)
+          { "id" => bookmark_id(url), "name" => fictional(node, :name, node.required(:name)), "url" => url,
             "settles" => settles, "waiting" => waiting_items(node, settles) }
         end
+        @node.check_unique!("bookmark url", bookmarks.map { |bookmark| bookmark["url"] })
         @node.saving { @mission.update!(bookmarks:) }
+      end
+
+      def bookmark_id(url)
+        "b#{Digest::SHA256.hexdigest(url).first(12)}"
       end
 
       def bookmark_url(node)
         url = fictional(node, :url, node.required(:url))
         node.error!("url must be a full https:// address") unless url.match?(%r{\Ahttps://[^\s/]+(/\S*)?\z})
 
-        host = URI(url).host
-        if @messages.any? { |message| message.links.any? { |link| link.trap? && URI(link.actual_url).host == host } }
+        host = comparable_host(url)
+        node.error!("url must be a full https:// address") if host.empty?
+        if @messages.any? { |message| message.links.any? { |link| link.trap? && comparable_host(link.actual_url) == host } }
           node.error!("#{host} is where a trap goes, so it can't be a bookmark: bookmarks are always the real site")
         end
         url
+      rescue URI::InvalidURIError
+        node.error!("url isn't a valid address (#{url})")
+      end
+
+      # Case and a trailing dot make no difference to where a hostname goes, but URI keeps both.
+      def comparable_host(url)
+        URI(url).host.to_s.downcase.delete_suffix(".")
       end
 
       def waiting_items(node, settles)

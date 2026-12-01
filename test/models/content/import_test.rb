@@ -218,14 +218,45 @@ class Content::ImportTest < ActiveSupport::TestCase
     import!
 
     supplier, hr = Mission.find_by!(slug: "month-end").bookmarks
-    assert_equal({ "id" => "b1", "name" => "Supplier portal", "url" => "https://portal.larkhill.example/", "settles" => %w[ real_invoice fake_invoice ],
+    assert_match(/\Ab\h{12}\z/, supplier["id"])
+    assert_equal({ "id" => supplier["id"], "name" => "Supplier portal", "url" => "https://portal.larkhill.example/", "settles" => %w[ real_invoice fake_invoice ],
                    "waiting" => [ { "message" => "real_invoice", "text" => "Invoice 4471" } ] }, supplier)
-    assert_equal [ "b2", [], [] ], hr.values_at("id", "settles", "waiting")
+    assert_not_equal supplier["id"], hr["id"]
+    assert_equal [ [], [] ], hr.values_at("settles", "waiting")
+  end
+
+  test "a bookmark keeps its id when others are added, moved or removed, and no two share a url" do
+    supplier = { "name" => "Supplier portal", "url" => "https://portal.larkhill.example/" }
+    hr = { "name" => "HR portal", "url" => "https://hr.larkhill.example/" }
+    ids = [ [ supplier ], [ hr, supplier ], [ supplier, hr ] ].map do |bookmarks|
+      @mission["bookmarks"] = bookmarks
+      import!
+      Mission.find_by!(slug: "month-end").bookmarks.find { |bookmark| bookmark["name"] == "Supplier portal" }["id"]
+    end
+    assert_equal 1, ids.uniq.size
+
+    @mission["bookmarks"] = [ supplier, hr.merge("url" => supplier["url"]) ]
+    assert_import_error "bookmark url keys must be unique"
+  end
+
+  test "a phish can't want a password or bank account on a page that doesn't always ask for it" do
+    @mission["persona"] = { "name" => "Robin Ashby", "role" => "Clerk", "staff_prefix" => "LH", "security_question" => "Name of the office dog?" }
+    fake = @mission["messages"].last
+    %w[ password bank_account ].each do |key|
+      fake["wants"] = [ key ]
+      assert_import_error "wants #{key}, but a genuine portal page never asks for that"
+    end
+
+    fake["links"].first.merge!("landing" => "sign_in").delete("action")
+    assert_import_error "wants bank_account, but a genuine sign_in page never asks for that"
   end
 
   test "bookmark rules: the real site only, real messages, and only genuine things waiting" do
     bookmark = { "name" => "Supplier portal", "url" => "https://portal.larkhill.example/", "settles" => %w[ real_invoice fake_invoice ] }
     { { "url" => "https://larkhill-portal.example.net/" } => "is where a trap goes",
+      { "url" => "https://Larkhill-Portal.example.net/" } => "is where a trap goes",
+      { "url" => "https://larkhill-portal.example.net./" } => "is where a trap goes",
+      { "url" => "https://portal.larkhill.example/a<b" } => "url isn't a valid address",
       { "url" => "http://portal.larkhill.example/" } => "must be a full https:// address",
       { "url" => "https://portal.bank.com/" } => "url mentions names outside",
       { "settles" => %w[ nope ] } => "settles: \"nope\" isn't a message",
@@ -254,7 +285,7 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert_import_error "task is only for genuine pages"
   end
 
-  test "page text rules: exactly the template's text, fiction only, and no real commands" do
+  test "page text rules: exactly the template's text, fiction only, and only approved human-check steps" do
     link = @mission["messages"].last["links"].first
     link.merge!("landing" => "sign_in").delete("action")
     link["page"] = { "payee" => "Tidemark" }
@@ -274,8 +305,12 @@ class Content::ImportTest < ActiveSupport::TestCase
     link["page"] = { "address" => "login.larkhill.example" }
     assert_import_error "must start with https://"
 
-    link.merge!("landing" => "human_check", "page" => { "steps" => [ "Paste powershell -enc AAAA" ] })
-    assert_import_error "steps mention a real command"
+    link.merge!("landing" => "human_check")
+    [ "Paste powershell -enc AAAA", "Open Terminal and enter: rm -rf ~/Documents", "Type sudo reboot",
+      "Press Enter, then press Continue. Then type ls" ].each do |step|
+      link["page"] = { "steps" => [ "Tick the box above.", step ] }
+      assert_import_error "steps must all be in HUMAN_CHECK_STEPS"
+    end
     link["page"] = { "steps" => [ "Visit evil.com" ] }
     assert_import_error "steps mentions names outside"
     link["page"] = { "steps" => [ "One", 2 ] }

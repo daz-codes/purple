@@ -11,8 +11,8 @@
 # It's also played by someone who judges each message only by the page it opens (judge_the_page): they
 # trust some looks and not others, give each page they trust what it asks for and press its button, and
 # report any message with a page they don't. A message with nothing to open tells them nothing, so it's
-# archived. Every way of choosing which looks to trust is tried, and the best must score below one star,
-# so no rule about what pages look like can stand in for reading the message and the address.
+# archived. Every way of choosing which looks to trust is tried, both counting attachments as pages and
+# ignoring them, and the best must score below one star, so no rule about what pages look like can stand in for reading the message and the address.
 #
 # Lazy play is scored at its best: in timed mode, as fast as possible (a cleared inbox in no time
 # earns the most speed bonus there is).
@@ -84,18 +84,20 @@ class Mission::LazyPlay
       actions
     end
 
-    # The best score from any choice of looks to trust.
+    # The best score from any choice of looks to trust, whether or not attachments are opened too.
     def judging_the_page
-      looks = @messages.flat_map { |message| tabs(message).map(&:landing) }.uniq & Link::ACTION_TEMPLATES
-      choices = (0..looks.size).flat_map { |size| looks.combination(size).to_a }
-      choices.map { |trusted| score(judging(trusted), cleared: true) }.max_by { |card| [ card.stars, card.total ] }
+      [ method(:tabs), method(:link_tabs) ].flat_map { |pages_of|
+        looks = @messages.flat_map { |message| pages_of.(message).map(&:landing) }.uniq & Link::ACTION_TEMPLATES
+        choices = (0..looks.size).flat_map { |size| looks.combination(size).to_a }
+        choices.map { |trusted| score(judging(trusted, pages_of), cleared: true) }
+      }.max_by { |card| [ card.stars, card.total ] }
     end
 
-    def judging(trusted)
+    def judging(trusted, pages_of)
       actions = []
       until (pending = pending(actions)).empty?
         pending.each do |message|
-          pages = tabs(message).select { |tab| tab.landing.in?(Link::ACTION_TEMPLATES) }
+          pages = pages_of.(message).select { |tab| tab.landing.in?(Link::ACTION_TEMPLATES) }
           if pages.all? { |tab| tab.landing.in?(trusted) }
             pages.each { |tab| actions.concat(press(tab)) }
             actions << action("archive_message", message)
@@ -109,8 +111,11 @@ class Mission::LazyPlay
 
     # Every page a message can open: its links, then its attachments.
     def tabs(message)
-      sources = message.links.map { |link| { "link" => link.key } } + message.attachments.map { |attachment| { "attachment" => attachment["id"] } }
-      sources.map { |source| MissionAttempt::Tab.new(message:, source:) }
+      link_tabs(message) + message.attachments.map { |attachment| MissionAttempt::Tab.new(message:, source: { "attachment" => attachment["id"] }) }
+    end
+
+    def link_tabs(message)
+      message.links.map { |link| MissionAttempt::Tab.new(message:, source: { "link" => link.key }) }
     end
 
     # Giving a page everything it asks for, and pressing its button.

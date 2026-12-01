@@ -63,7 +63,7 @@ messages:
     body_html: |
       <p>Your laptop failed its health check. Re-enter your password and staff number here to fix it: <a href="https://larkhill-it-fix.example.net">larkhill-it-fix.example.net</a></p>
     links:
-      - { match: "larkhill-it-fix.example.net", outcome: bait_landing, landing: portal, action: "Fix my laptop" }
+      - { match: "larkhill-it-fix.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The service desk: \"That's an external account, not our bot.\""
     red_flags:
       - { key: external, anchor: from, points: 10, label: "An external chat account",
@@ -92,9 +92,9 @@ messages:
     from_name: "Larkhill Facilities"
     from_address: "facilities@larkhill.example"
     body_html: |
-      <p>Hello! Your new headset is ready to order. Confirm it with your staff number and we'll post it to you: <a href="https://facilities.larkhill.example/headsets">Order my headset</a></p>
+      <p>Hello! Your new headset is ready to order. Sign in with your staff number to confirm it and we'll post it to you: <a href="https://facilities.larkhill.example/headsets">Order my headset</a></p>
     links:
-      - { match: "facilities.larkhill.example", outcome: portal, landing: portal, action: "Order my headset" }
+      - { match: "facilities.larkhill.example", outcome: portal, landing: sign_in, task: "Order my headset" }
     verify_result: "Facilities confirms everyone working from home can order a headset."
 
   - key: jamie_chat
