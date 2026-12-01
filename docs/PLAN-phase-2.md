@@ -282,8 +282,11 @@ existing attempts, XP and badges are untouched by the rename.
 - **Scoring:** flags found, hints used (as in phase 1), and wrong submissions, which are capped and
   rate-limited so guessing doesn't pay.
 - **Checking a flag:** the submission and the authored flag are normalised the same way before the
-  digests are compared: Unicode NFKC, case folded, whitespace collapsed, and leading or trailing
-  punctuation dropped. So "Fuel depot" and "fuel depot." both count.
+  digests are compared: Unicode NFKC, case folded, whitespace collapsed, leading or trailing
+  punctuation dropped, a leading "the", "a" or "an" (and a word like "in" before it) dropped, numbers
+  up to twenty as digits, and times without their colon. So "Fuel depot", "fuel depot." and "at the
+  fuel depot" all count. Other ways to write an answer are listed in `flags:`, after the solution's own
+  wording.
 - **Intercept of the day:** one daily puzzle that keeps a streak going. It earns Blue XP like any
   challenge.
 - **First taste of Exercise SOGGY BISCUIT.** The intercepts introduce TRUCULENT TEAPOT and Puffin

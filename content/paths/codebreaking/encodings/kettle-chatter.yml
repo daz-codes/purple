@@ -34,7 +34,7 @@ intercepts:
     question: "Where are the kettles meeting?"
     solution: "Bring the blue thermos. We meet at the Old Lighthouse when the fog comes in."
     encode: [ to_base64, to_base64 ]
-    flag: "Old Lighthouse"
+    flags: [ "Old Lighthouse", "lighthouse" ]
     explanation: >
       Encoded twice. The first From Base64 gave more Base64, so a second one was needed. Encoding something
       again doesn't make it any safer: each layer comes off just as easily.
@@ -44,7 +44,7 @@ intercepts:
     question: "How many crates is TEAPOT paying for?"
     solution: "PAY THE SUPPLIER FOR 40 CRATES OF GINGERNUTS BY FRIDAY. CASH ONLY."
     encode: [ to_hex ]
-    flag: "40"
+    flags: [ "40", "forty", "40 crates", "forty crates" ]
     explanation: >
       Hex writes each byte as two characters from 0–9 and a–f, so 50 41 59 is "PAY". Long runs of those
       sixteen characters, always an even number of them, are a strong sign of hex.

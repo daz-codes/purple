@@ -13,5 +13,5 @@ intercepts:
     question: "What size is the lost boot?"
     solution: "Lost property: one left wellington boot, size nine, slightly damp."
     encode: [ to_hex ]
-    flag: "nine"
+    flags: [ "nine", "size nine" ]
     explanation: "Hex. From hex turns each pair of characters back into a letter."

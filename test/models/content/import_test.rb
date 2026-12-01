@@ -850,6 +850,49 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert_signals_error(/flags must be a list of text/) { |opening| opening.delete("flag") && opening["flags"] = "biscuit tin" }
   end
 
+  test "only the first of several flags must be in the solution: the rest are other ways to write it" do
+    assert_signals_error(/flag "the tin box" must appear in the solution/) do |opening|
+      opening.delete("flag")
+      opening["flags"] = [ "the tin box", "Biscuit tin" ]
+    end
+    assert_signals_error(/a flag can't be blank/) { |opening| opening.delete("flag") && opening["flags"] = [ "Biscuit tin", "..." ] }
+    assert_signals_error(/flags mentions names outside/) { |opening| opening.delete("flag") && opening["flags"] = [ "Biscuit tin", "evil.com" ] }
+  end
+
+  test "shipped flags accept the natural ways to write them, and still reject wrong answers" do
+    Content::Import.new.run
+    { "band_venue" => [ "drill hall", "the drill hall", "in the drill hall", "The Drill Hall." ] }.each do |key, answers|
+      intercept = Intercept.find_by!(key:)
+      answers.each { |answer| assert intercept.flag?(answer), "#{key}: #{answer}" }
+      [ "mess hall", "hall", "drill", "seven", intercept.solution ].each { |answer| assert_not intercept.flag?(answer), "#{key}: #{answer}" }
+    end
+
+    { "What size is the lost boot?" => %w[ 9 nine ], "How fast is the tide clock in the mess?" => [ "10 minutes", "ten mins", "10" ],
+      "At what time does the gate guard change?" => [ "0600", "06:00", "6am" ], "Which locker holds the parcel?" => [ "19", "Locker 19" ],
+      "Where should the duty roster be collected from?" => [ "under the bench by the bandstand", "the bandstand" ],
+      "Which way is the wind blowing in the forecast?" => %w[ north-west NW ],
+      "Who took the photo?" => [ "Lt Ottilie Brack", "Ottilie Brack" ],
+      "How many crates is TEAPOT paying for?" => [ "40", "forty crates" ] }.each do |question, answers|
+      intercept = Intercept.find_by!(question:)
+      answers.each { |answer| assert intercept.flag?(answer), "#{question} #{answer}" }
+    end
+  end
+
+  test "every shipped flag can be written with the, or in the, in front" do
+    Content::Import.new.run
+    shipped = Rails.root.glob("content/paths/**/*.yml").flat_map { |file| YAML.load_file(file)["intercepts"] || [] }
+
+    assert_operator shipped.size, :>=, 30
+    shipped.each do |authored|
+      intercept = Intercept.find_by!(question: authored["question"])
+      (authored["flags"] || [ authored["flag"] ]).each do |flag|
+        [ flag, flag.upcase ].each { |answer| assert intercept.flag?(answer), "#{authored["key"]}: #{answer}" }
+      end
+      first = (authored["flags"] || [ authored["flag"] ]).first
+      [ "the #{first}", "in the #{first}" ].each { |answer| assert intercept.flag?(answer), "#{authored["key"]}: #{answer}" }
+    end
+  end
+
   test "an intercept is exactly one of encode, body or file" do
     assert_signals_error(/give exactly one of encode, body or file/) { |opening| opening["body"] = "Hello" }
     assert_signals_error(/give exactly one of encode, body or file/) { |opening| opening.delete("encode") }

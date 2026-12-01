@@ -33,7 +33,7 @@ intercepts:
     question: "At what time does the gate guard change?"
     solution: "THE GATE GUARD CHANGES AT 0600. THE SIDE DOOR IS LEFT ON THE LATCH."
     encode: [ reverse, to_base64 ]
-    flag: "0600"
+    flags: [ "0600", "6am", "6:00am", "6 am", "6:00", "0600 hours", "0600Z" ]
     explanation: >
       Base64, but the text inside was reversed first. Reversing is a favourite trick to stop text being
       recognised at a glance, and it stops nobody who looks twice.
@@ -43,7 +43,7 @@ intercepts:
     question: "Which locker holds the parcel?"
     solution: "SEVEN SEVEN NINE. THE PARCEL IS IN LOCKER NINETEEN. COLLECT BEFORE NOON."
     encode: [ to_base32 ]
-    flag: "nineteen"
+    flags: [ "nineteen", "locker nineteen", "locker number nineteen" ]
     explanation: >
       Base32 uses only capital letters and the digits 2 to 7, which makes it easy to read aloud or squeeze into
       places that ignore case, like web addresses. It pads to a multiple of 8 characters with =.

@@ -34,9 +34,10 @@
         <%= form.label :answer, "Your answer (the flag)", class: "form-label" %>
         <div class="flex flex-wrap gap-2">
           <%= form.text_field :answer, maxlength: MissionAttempt::Decoding::ANSWER_LIMIT, autocomplete: "off", spellcheck: false,
-                required: true, class: "form-input flex-1 min-w-48 font-mono", aria: { describedby: "flag-warning flag-tries" } %>
+                required: true, class: "form-input flex-1 min-w-48 font-mono", aria: { describedby: "flag-format flag-warning flag-tries" } %>
           <%= form.submit "Submit flag", class: "btn-blue" %>
         </div>
+        <p id="flag-format" class="text-xs text-ink-muted">Just the answer, not a whole sentence. Capitals, a “the” at the start, and 9 or nine make no difference.</p>
         <p id="flag-warning" class="text-xs text-ink-muted">Never type real passwords or personal details. What you type is kept for your debrief.</p>
         <p id="flag-tries" class="text-xs text-ink-muted">
           <%= pluralize(attempt.tries_left(intercept), "try") %> left. Each wrong answer costs <%= MissionAttempt::InterceptScorecard::WRONG_ANSWER.abs %> points.

@@ -33,7 +33,7 @@ intercepts:
     question: "When does the harbour boom open?"
     solution: "The harbour boom opens at high tide. Our boat will follow the supply ship in."
     encode: [ { vigenere: KETTLE } ]
-    flag: "high tide"
+    flags: [ "high tide", "when the tide is high" ]
     explanation: >
       Vigenère with the key KETTLE: the first letter shifts by K (10), the next by E (4), then T, T, L, E, and
       round again. Spaces and punctuation don't use up a key letter.
@@ -43,6 +43,6 @@ intercepts:
     question: "How many flashes should the boat look for?"
     solution: "Signal the boat with three short flashes from the lighthouse, then wait ten minutes."
     encode: [ { vigenere: KETTLE }, to_base64 ]
-    flag: "three"
+    flags: [ "three", "three flashes", "three short flashes" ]
     explanation: >
       Vigenère with KETTLE, then Base64 on top. Peel the encoding off first (From Base64), then decrypt.

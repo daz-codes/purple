@@ -24,7 +24,7 @@ intercepts:
     question: "Which way is the wind blowing in the forecast?"
     solution: "PUFFIN POINT SHIPPING FORECAST. WIND NORTHWEST FOUR. SEA SLIGHT. VISIBILITY GOOD, OCCASIONALLY POOR."
     body: "PUFFIN POINT SHIPPING FORECAST. WIND NORTHWEST FOUR. SEA SLIGHT. VISIBILITY GOOD, OCCASIONALLY POOR."
-    flag: "northwest"
+    flags: [ "northwest", "north west", "north-west", "NW", "wind northwest" ]
     explanation: >
       Broadcast in clear for every ship at sea. Because TEAPOT encrypted the same words, this is the key to
       everything else here.
@@ -34,7 +34,7 @@ intercepts:
     question: "TEAPOT's 'one-time pad' isn't random. What's the first ingredient it lists?"
     solution: "Take two cups of flour and a pinch of salt, add a spoonful of syrup, then bake until golden."
     encode: [ { xor: "PUFFIN POINT SHIPPING FORECAST. WIND NORTHWEST FOUR. SEA SLIGHT. VISIBILITY GOOD, OCCASIONALLY POOR." }, to_hex ]
-    flag: "flour"
+    flags: [ "flour", "two cups of flour", "cups of flour" ]
     explanation: >
       This intercept is the forecast XOR the pad. XOR it with the forecast's own words and the forecast cancels
       out, leaving the pad: a recipe. A pad that reads as English isn't random, and that's the first mistake.
@@ -44,7 +44,7 @@ intercepts:
     question: "Where is the midget submarine waiting?"
     solution: "Midget sub waits under the old pier until the tide turns. Do not surface."
     encode: [ { xor: "Take two cups of flour and a pinch of salt, add a spoonful of syrup, then bake until golden." }, to_hex ]
-    flag: "old pier"
+    flags: [ "old pier", "pier" ]
     explanation: >
       The same pad again: the second mistake. XOR with the recipe you recovered reads the order. With a pad
       used twice, one known message is enough to read the other.

@@ -23,7 +23,7 @@ intercepts:
     question: "Who took the photo?"
     solution: "Artist: Lt. Ottilie Brack, Grizzlemark Signals. Camera: Grizzle Optics GX-9. Taken 2 November at 06:14:09."
     file: harbour-photo.png
-    flag: "Ottilie Brack"
+    flags: [ "Ottilie Brack", "Lt. Ottilie Brack", "Lt Ottilie Brack", "Lieutenant Ottilie Brack", "Lt. Brack", "Lt Brack", "Lieutenant Brack", "Brack" ]
     explanation: >
       The EXIF Artist field. Cameras fill it in from their settings, so it names the owner on every picture
       they take.
@@ -49,6 +49,6 @@ intercepts:
     question: "Who was the photo meant for?"
     solution: "Comment: Send to Major Fitch by Tuesday."
     file: harbour-photo.png
-    flag: "Major Fitch"
+    flags: [ "Major Fitch", "Fitch", "Maj Fitch", "Maj. Fitch" ]
     explanation: >
       A text comment saved in the picture file. It never shows on screen, but it travels with every copy.

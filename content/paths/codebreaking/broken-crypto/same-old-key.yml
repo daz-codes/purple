@@ -32,7 +32,7 @@ intercepts:
     question: "Which radar is down for repair?"
     solution: "TEAPOT: the radar on Gull Rock is down for repair until Thursday."
     encode: [ { xor: SCONES }, to_hex ]
-    flag: "Gull Rock"
+    flags: [ "Gull Rock", "radar on Gull Rock", "Gull Rock radar" ]
     explanation: >
       From hex, then XOR with the crib TEAPOT gave SCONES followed by nonsense: the key. XOR with SCONES read
       the whole message. A six-letter key repeated across a long message is no better than a lock with the
@@ -43,6 +43,6 @@ intercepts:
     question: "Who will look the other way?"
     solution: "TEAPOT: buy the night watchman a large slice of cake. He will look the other way."
     encode: [ { xor: SCONES }, to_base64 ]
-    flag: "night watchman"
+    flags: [ "night watchman", "watchman", "nightwatchman" ]
     explanation: >
       The same key again, with Base64 outside. Reusing a key means breaking it once breaks everything.

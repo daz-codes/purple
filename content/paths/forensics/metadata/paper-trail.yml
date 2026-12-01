@@ -23,7 +23,7 @@ intercepts:
     question: "Who wrote the visitor rota?"
     solution: "Author: Sgt. Wilbur Cragg. Title: Puffin Point visitor rota - DRAFT."
     file: visitor-rota.pdf
-    flag: "Wilbur Cragg"
+    flags: [ "Wilbur Cragg", "Sgt. Wilbur Cragg", "Sgt Wilbur Cragg", "Sergeant Wilbur Cragg", "Sgt. Cragg", "Sgt Cragg", "Sergeant Cragg", "Cragg" ]
     explanation: >
       The PDF's Author property, filled in by the software from the writer's account name.
   - key: rota_software
@@ -32,7 +32,7 @@ intercepts:
     question: "Which software made the document?"
     solution: "Creator: Grizzlemark Office Suite. Producer: Grizzlemark Office Suite 4.2."
     file: visitor-rota.pdf
-    flag: "Grizzlemark Office Suite"
+    flags: [ "Grizzlemark Office Suite", "Grizzlemark Office Suite 4.2", "Grizzlemark Office" ]
     explanation: >
       Creator and Producer name the software. Here it gives the game away: Puffin Point's rota was written on
       Grizzlemark's own office software.
@@ -42,7 +42,7 @@ intercepts:
     question: "Where should the printed copy be left?"
     solution: "TEAPOT: leave the printed copy in the old boathouse."
     file: visitor-rota.pdf
-    flag: "old boathouse"
+    flags: [ "old boathouse", "boathouse" ]
     explanation: >
       A comment line near the top of the file. PDF viewers skip comments, so it never shows on the page, but
       Strings finds it in a moment.
