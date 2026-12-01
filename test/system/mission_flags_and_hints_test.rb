@@ -165,7 +165,7 @@ class MissionFlagsAndHintsTest < ApplicationSystemTestCase
 
     # The name is drawn backwards, but its size isn't. Its details show the real ending.
     within("#mission_reader") do
-      name, size = all("li[data-anchor=a1] button span").map(&:text).last(2)
+      name, size = all("[data-anchor=a1] button span").map(&:text).last(2)
       assert_equal "\u2068invoice\u202Efdp.exe\u2069", name
       assert_equal phish.attachments.first["size"], size
       find("summary", text: "File details").click
@@ -189,8 +189,24 @@ class MissionFlagsAndHintsTest < ApplicationSystemTestCase
     assert_equal [ start, start + word.length ], [ flag.from, flag.to ]
     assert_equal word, evaluate_script("[ ...CSS.highlights.get('flagged') ][0].toString()")
 
+    # Flagging a link in the source leaves its real address there.
+    find(".fake-link").click
+    assert_selector ".fake-link.flagged"
+    assert_equal %(\u{1F6A9} <a href="https://portal.xn--lrkhill-2fg.example/pay">), generated_content(".fake-link").first
+
+    # File details work in flag mode, by mouse or keyboard, and don't flag anything.
+    within("#mission_reader") do
+      assert_selector "[data-testid=file-details]:not([open])"
+      find("summary", text: "File details").click
+      assert_selector "[data-testid=file-details][open]", text: "Real ending: .exe"
+      find("summary", text: "File details").send_keys(:enter)
+      assert_selector "[data-testid=file-details]:not([open])"
+    end
+    assert_equal %w[ l1 p1 ], attempt.reload.flags_on(phish).map(&:anchor).sort
+
     within("#mission_reader") { click_on "Open attachment" }
     assert_no_selector "dialog" # in flag mode it's flagged, not opened
+    assert_selector "[data-anchor=a1].flagged"
     accept_confirm { click_on "Stand down" }
     assert_selector "[data-testid=debrief-tricks]", text: "“password” had invisible characters inside it"
     assert_selector "[data-testid=debrief-tricks]", text: "“invoiceexe.pdf” was really a .exe file"

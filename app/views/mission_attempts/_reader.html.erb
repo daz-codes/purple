@@ -67,12 +67,15 @@
     <% if message.visible_attachments.any? %>
       <ul class="px-5 pb-5 flex flex-wrap gap-2" aria-label="Attachments">
         <% message.visible_attachments.each do |attachment| %>
-          <li data-anchor="<%= attachment["id"] %>">
-            <%= button_to mission_attempt_message_attachment_opening_path(attempt, ref, attachment["id"]),
-                  class: "rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm cursor-pointer hover:border-blue-team" do %>
-              📎 <span class="sr-only">Open attachment </span><span class="font-medium"><%= shown_file_name(attachment["name"]) %></span> <span class="text-ink-muted"><%= attachment["size"] %></span>
-            <% end %>
-            <%# The same for every attachment, and free: it's all in the page already. %>
+          <li>
+            <div data-anchor="<%= attachment["id"] %>">
+              <%= button_to mission_attempt_message_attachment_opening_path(attempt, ref, attachment["id"]),
+                    class: "rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm cursor-pointer hover:border-blue-team" do %>
+                📎 <span class="sr-only">Open attachment </span><span class="font-medium"><%= shown_file_name(attachment["name"]) %></span> <span class="text-ink-muted"><%= attachment["size"] %></span>
+              <% end %>
+            </div>
+            <%# The same for every attachment, and free: it's all in the page already. It's outside the part
+                that can be flagged, so it opens in flag mode too. %>
             <details class="mt-1 text-xs text-ink-muted" data-testid="file-details">
               <summary class="cursor-pointer">File details</summary>
               <p class="mt-1">Real ending: <span class="font-mono"><%= real_file_ending(attachment["name"]) %></span></p>

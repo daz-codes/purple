@@ -226,6 +226,8 @@
   .message-source small::before { content: "<small>"; }
   .message-source small::after { content: "</small>"; }
   .message-source [data-link-key]::before { content: '<a href="' attr(data-actual-url) '">'; }
+  /* A flagged link keeps its tag: its address is what the player is looking for. */
+  .message-source [data-link-key].flagged::before { content: '🚩 <a href="' attr(data-actual-url) '">'; }
   .message-source [data-link-key]::after { content: "</a>"; }
   .message-source .style-a::before { content: '<span style="color: transparent">'; }
   .message-source .style-b::before { content: '<span style="font-size: 1px">'; }
