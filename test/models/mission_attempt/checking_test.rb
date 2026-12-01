@@ -76,6 +76,19 @@ class MissionAttempt::CheckingTest < ActiveSupport::TestCase
     end
   end
 
+  test "going back to a bookmark for the same message is free, but another bookmark or message isn't" do
+    open = ->(message, bookmark) { @attempt.open_bookmark(messages(message), bookmark) }
+    open.(:real_invoice, "b1")
+    @attempt.close_tab
+    open.(:real_invoice, "b1")
+    open.(:real_invoice, "b2")
+    open.(:real_invoice, "b1")
+    open.(:newsletter, "b1")
+
+    assert_equal [ 30, 0, 30, 0, 30 ], @attempt.actions.select(&:open_bookmark?).map(&:penalty_seconds)
+    assert_equal 90, @attempt.reload.penalty_seconds
+  end
+
   test "headers and calls only happen once per message, and headers are free" do
     @attempt.expand_headers(messages(:real_invoice))
     @attempt.verify_sender(messages(:real_invoice))

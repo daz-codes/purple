@@ -67,10 +67,11 @@ class MissionAttempt::Scorecard
     def called_back? = actions.any?(&:call_back?)
 
     # Whether getting it wrong could cost something: it asks for details, opens a page with something to
-    # press, or offers a reply that gives something away. Genuine messages count as much as phishes.
+    # press, has a file to open, or offers a reply that gives something away. Genuine messages count as
+    # much as phishes.
     def high_stakes?
       message.needs.any? || message.wants.any? || message.links.any?(&:action_page?) ||
-        message.replies.any? { |option| option["outcome"] == "compromise" }
+        message.attachments.any? || message.replies.any? { |option| option["outcome"] == "compromise" }
     end
 
     # The first bookmarked site opened that could settle this message, if any.
@@ -80,13 +81,13 @@ class MissionAttempt::Scorecard
     end
 
     # Checked through a trusted channel (the directory, a site that can settle it, or a reply that checks
-    # first) before doing anything else that counts.
+    # first) before doing anything else that counts. Checking and then doing nothing doesn't count.
     def checked_before_acting?
       checked = actions.index { |action| trusted_check?(action) }
       return false unless checked
 
       acted = actions.index { |action| action.kind.in?(ACTING_KINDS) && !trusted_check?(action) }
-      acted.nil? || checked < acted
+      acted.present? && checked < acted
     end
 
     def trusted_check?(action)

@@ -6,7 +6,8 @@
 #   chosen from the attempt's token without looking at the message, so it teaches nothing.
 #   The lesson is the channel.
 # - verify_sender calls someone from the staff directory. Their scripted answer is the truth.
-# - open_bookmark goes to the real site, which shows what's really waiting there.
+# - open_bookmark goes to the real site, which shows what's really waiting there. Going back to one
+#   already opened for the same message is free, as the other answers stay on screen.
 #
 # The last two are trusted channels. Using one before acting earns credit in the debrief.
 module MissionAttempt::Verifiable
@@ -42,7 +43,8 @@ module MissionAttempt::Verifiable
     acting_on(message) do
       bookmark = mission.bookmark(bookmark_id) or reject "That isn't one of your bookmarks."
 
-      open_tab :open_bookmark, message, { "bookmark" => bookmark["id"] }, penalty: check_penalty
+      open_tab :open_bookmark, message, { "bookmark" => bookmark["id"] },
+        penalty: bookmark_opened?(message, bookmark["id"]) ? 0 : check_penalty
     end
   end
 
@@ -71,6 +73,12 @@ module MissionAttempt::Verifiable
   end
 
   private
+    def bookmark_opened?(message, bookmark_id)
+      actions.any? do |action|
+        action.open_bookmark? && action.target_key == message.key && action.result["bookmark"] == bookmark_id
+      end
+    end
+
     def check_reply(kind, message)
       actions.find { |action| action.kind == kind.to_s && action.target_key == message.key }&.result&.dig("reply")
     end

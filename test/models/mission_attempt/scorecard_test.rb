@@ -173,6 +173,22 @@ class MissionAttempt::ScorecardTest < ActiveSupport::TestCase
     assert_not scorecard.message_result_for("newsletter").high_stakes?
   end
 
+  test "checking and then doing nothing isn't checking before acting" do
+    result = scorecard(archive("newsletter"), action("verify_sender", "fake_invoice")).message_result_for("fake_invoice")
+
+    assert result.verified?
+    assert_not result.checked_before_acting?
+  end
+
+  test "a message with only an attachment is high stakes, whether the file is safe or not" do
+    %w[ harmless malware ].each do |outcome|
+      messages(:newsletter).update!(attachments: [ { "id" => "a1", "name" => "Notes.pdf", "type" => "application/pdf", "size" => "1 KB", "outcome" => outcome } ])
+      @mission.reload
+
+      assert scorecard.message_result_for("newsletter").high_stakes?, outcome
+    end
+  end
+
   test "stars ignore the speed bonus, and the score is shown out of the best possible including it" do
     # Approve the invoice and archive the newsletter only, very fast: 50 of 105 from messages, so one
     # star; with the bonus counted it would be two.

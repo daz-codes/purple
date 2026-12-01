@@ -1,10 +1,9 @@
 <%# Every way to check a message, offered the same way on every one: nothing here depends on the message,
     apart from the checks the player has already made and what they heard. %>
-<% cost = attempt.check_penalty %>
 <details class="rounded-lg border border-line" data-testid="checks">
   <summary class="cursor-pointer px-4 py-2 font-semibold">🔎 Check this</summary>
   <div class="space-y-3 border-t border-line px-4 py-3 text-sm">
-    <p class="text-ink-muted"><%= cost.zero? ? "Checking costs no time." : "Each check adds #{cost} seconds to your time." %></p>
+    <p class="text-ink-muted"><%= check_cost_notice(attempt.mission, relaxed: attempt.relaxed?) %></p>
     <div class="flex flex-wrap gap-2">
       <% unless attempt.called_back?(message) %>
         <%= mission_action_button "Use the contact details in this message", mission_attempt_message_call_back_path(attempt, ref) %>

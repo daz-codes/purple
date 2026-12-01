@@ -6,7 +6,7 @@
 class MissionAttempt::Tab
   attr_reader :message, :source
 
-  # source: { "link" => "l1" }, { "attachment" => "a1" } or { "bookmark" => "b1" }, as recorded in the action's result.
+  # source: { "link" => "l1" }, { "attachment" => "a1" } or { "bookmark" => "b3f…" }, as recorded in the action's result.
   # submitted: the page's button (sign in, or the portal's action) has been pressed.
   def initialize(message:, source:, submitted: false)
     @message = message

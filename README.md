@@ -40,7 +40,7 @@ GitHub Actions runs the same checks on every push and pull request (`.github/wor
 
 Pick a path and a track at `/paths`, read a mission's briefing and start it. The play screen shows your inbox
 (or, for a messages mission, a phone) and the open message. Every move (reading a message, showing full
-headers, calling the sender back, flagging, replying, archiving, reporting, standing down) is a POST to its
+headers, checking a message, flagging, replying, archiving, reporting, standing down) is a POST to its
 own small controller, which calls a method on the `MissionAttempt` (`attempt.report(message)`). The
 attempt logs the move as an `AttemptAction` with the time it was made, and the panes update by Turbo
 Stream.
@@ -55,7 +55,8 @@ scores the log, and everything is revealed in the Purple debrief.
 Every message can be checked three ways (`MissionAttempt::Verifiable`): use the contact details in the
 message (whoever answers says it's fine), call someone from the directory (the truth), or open a
 bookmark (the real site, with what's really waiting there). Each check costs the same: no time on
-beginner missions, 15 seconds on intermediate ones and 30 on advanced. Using one of the last two before
+beginner missions, 15 seconds on intermediate ones and 30 on advanced. Going back to a bookmark
+already opened for the same message is free. Using one of the last two before
 acting on a message with something at stake earns credit in the debrief. Check time only counts towards
 the speed bonus: it never makes you late on an urgent message.
 
@@ -167,7 +168,8 @@ game enforces them from phase 2's P1, and until then everything published is ope
     - `popup`, a sign-in pop-up with its own drawn-on address bar: `{ address }`
     - `payment`: `{ payee, amount }`
     - `consent`, an app asking for access: `{ app, permissions: [...] }`
-    - `human_check`: `{ steps: [...] }` (never a command that would really work)
+    - `human_check`: `{ steps: [...] }` (each one exactly as listed in `HUMAN_CHECK_STEPS` in
+      `Content::MissionImport`: add new ones there, and never a command that would really work)
   - `article` and `document`, which have no button, so they're for `harmless` links only. Every other
     outcome needs one of the others.
 
