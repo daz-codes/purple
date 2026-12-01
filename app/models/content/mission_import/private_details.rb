@@ -32,8 +32,8 @@ class Content::MissionImport
       # - a genuine message can only ask for a secret (or the MFA code) on its portal page, never by
       #   reply, so "secrets go into the system, never into a message" is always true;
       # - each way of asking offers somewhere to answer: replies (with the "Send details" box) or a page;
-      # - every sign-in page asks for the password, so a mission with one needs a persona, and no message
-      #   lists the password among its needs;
+      # - some pages always ask for the password or the bank account, so a mission with one needs a persona,
+      #   and no message lists either among its needs;
       # - a message that asks for details by reply offers "Why do you need this?" (outcome ask_why);
       # - within the mission, every internal detail a phish wants is needed by a genuine message, and the
       #   other way round, so being asked for one never says who's asking.
@@ -44,10 +44,12 @@ class Content::MissionImport
 
         @messages.each do |message|
           node = message_node(message)
-          if message.links.any?(&:sign_in_page?) && @mission.persona.blank?
-            node.error!("has a sign-in page, so the mission needs a persona (with a password to sign in with)")
+          if (link = message.links.find(&:required_detail)) && @mission.persona.blank?
+            node.error!("has a #{link.landing_template} page, so the mission needs a persona (with the #{link.required_detail} it asks for)")
           end
-          node.error!("every sign-in page asks for the password already: leave it out of needs") if "password".in?(message.needs)
+          if (built_in = message.needs & Link::REQUIRED_DETAILS.values).any?
+            node.error!("pages that need the #{built_in.to_sentence} always ask for it: leave it out of needs")
+          end
 
           asks = message.needs + message.wants
           asks.each do |key|
@@ -71,7 +73,7 @@ class Content::MissionImport
             node.error!("a message that needs details must expect act or reply") if message.expects_archive?
             node.error!("needs details by reply, so it needs replies (the Send details box sits with them)") if message.expects_reply? && message.replies.empty?
           elsif message.replies.empty? && message.links.none?(&:form?)
-            node.error!("wants details, so it needs replies, or a link to a sign-in or portal page to give them on")
+            node.error!("wants details, so it needs replies, or a link to a page with fields to give them on")
           end
 
           asks_ask_why = message.replies.count { |reply| reply["outcome"] == "ask_why" }

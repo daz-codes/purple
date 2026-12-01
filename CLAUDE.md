@@ -94,8 +94,9 @@ Rails connects over the default socket, so that doesn't matter for the app.
 4. **Fiction only:** reserved domains (`example.com`, `.example`, `.test`, `.invalid`) and invented
    companies. The importer rejects any other URL. No real brands.
 5. Mock login pages never collect anything real: they have no text box. The password is the persona's
-   generated, fictional one, picked as a chip like any other detail, and every sign-in page insists on it,
-   genuine or not. Private details (M7b) are shared only by picking chips of the player's generated persona values and saved notes, posted as chip ids:
+   generated, fictional one, picked as a chip like any other detail, and so is the bank account on
+   payment pages. Pages that ask for either insist on it, genuine or not. A human check's steps are only
+   words: nothing is copied or run, and the importer rejects real commands. Private details (M7b) are shared only by picking chips of the player's generated persona values and saved notes, posted as chip ids:
    there is no free-text field anywhere in play, except Phase 2 lab inputs such as a signals flag
    (`docs/PLAN-phase-2.md` §3): warned, capped at 200 characters with control characters stripped,
    filtered from the logs, and always rendered escaped.

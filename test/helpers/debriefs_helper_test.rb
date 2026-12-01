@@ -43,6 +43,27 @@ class DebriefsHelperTest < ActionView::TestCase
     assert_includes debrief_lessons(result).join, "A page that looks right proves nothing"
   end
 
+  test "every trap says what went wrong on it, what coming close looked like, and what to do next time" do
+    link = { "link" => "l1" }
+    { "payment" => [ "You made a payment", /check the payee and amount/ ], "consent" => [ "You gave Larkhill Calendar access", /ask IT/ ],
+      "human_check" => [ "You followed the steps", /never asks you to run or paste a command/ ],
+      "popup" => [ "that was only a drawing", /Only trust the browser's own address bar/ ],
+      "viewer" => [ "to see “Budget.xlsx”", /find the document/ ] }.each do |template, (story, lesson)|
+      fake = links(:fake_invoice_link)
+      fake.update!(outcome: template == "human_check" ? "malware" : "bait_landing", **landing(template))
+      opened = action("click_link", "fake_invoice", result: link)
+      pressed = action(template.in?(Link::RUN_TEMPLATES) ? "run_download" : "submit_credentials", "fake_invoice", result: link)
+      @mission.reload
+
+      caught = result("fake_invoice", archive("newsletter"), opened, pressed)
+      assert_includes debrief_story(caught).join, story, template
+      assert_match lesson, debrief_lessons(caught).join, template
+
+      close_call = result("fake_invoice", archive("newsletter"), opened)
+      assert_includes debrief_story(close_call).join, "closed it without pressing anything", template
+    end
+  end
+
   test "an archived phish says it should have been reported" do
     assert_includes story("fake_invoice", archive("newsletter"), archive("fake_invoice")).join, "You archived it without reporting it."
   end

@@ -19,7 +19,8 @@
 #   secret (a secret sent in a message always counts as overshared). Giving a phish anything above
 #   public costs -20 per internal detail and -50 per secret or MFA code, at most -50 in all, and counts
 #   as a compromise. So is the password or MFA code given to a genuine message anywhere but the sign-in
-#   page that asked for it. (The password is asked for by every sign-in page, so no message lists it.)
+#   page that asked for it. (Pages that always ask for the password or the bank account
+#   need it themselves, so no message lists either.)
 #
 # Clearing the inbox in timed mode earns a speed bonus: 20 points for each full 5 minutes under the
 # mission's target time, times the share of messages handled as expected (phishes reported, genuine
@@ -94,18 +95,18 @@ class MissionAttempt::Scorecard
     # A share this message needed, through a channel it may take: secrets, the password and
     # the MFA code only on a page.
     def needed?(share)
-      return password_for_sign_in?(share) if share["detail"] == "password"
+      return required_by_page?(share) if share["detail"].in?(Link::REQUIRED_DETAILS.values)
 
       share["detail"].in?(message.needs) && (share["via"] == "page" || !page_only?(share))
     end
 
-    # The password put into this message's own sign-in page. If a content re-import has removed the link
-    # it was on, the player gets the benefit of the doubt.
-    def password_for_sign_in?(share)
+    # The password or bank account put into a page of this message's that always asks for it. If a content
+    # re-import has removed the link it was on, the player gets the benefit of the doubt.
+    def required_by_page?(share)
       return false unless share["via"] == "page"
 
       link = message.link(share.dig("page", "link"))
-      link.nil? || link.sign_in_page?
+      link.nil? || link.required_detail == share["detail"]
     end
 
     # What a phish was given that's above public: falling for it.

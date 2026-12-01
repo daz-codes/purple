@@ -34,7 +34,7 @@ class MissionBrowserTest < ApplicationSystemTestCase
 
     within("dialog") do
       click_on "Sign in"
-      assert_text "Pick your password to sign in."
+      assert_text "Pick your password first."
       pick_password
       click_on "Sign in"
       assert_text "that's been submitted"
@@ -56,6 +56,40 @@ class MissionBrowserTest < ApplicationSystemTestCase
     assert_equal lookalike, genuine
     assert_equal %w[ submit_credentials use_portal ],
       MissionAttempt.sole.attempt_actions.order(:id).pluck(:kind) & %w[ submit_credentials use_portal ]
+  end
+
+  test "every new kind of page can be used, is accessible, and says nothing about whether it's a trap" do
+    { "viewer" => [ "Priya Nair shared a document with you", "Password" ],
+      "popup" => [ "https://login.larkhill.example/", "Password" ],
+      "payment" => [ "£1,240.00", "Company bank account" ],
+      "consent" => [ "Larkhill Calendar wants access", nil ],
+      "human_check" => [ "Tick the box.", nil ] }.each do |template, (text, field)|
+      link = links(:fake_invoice_link)
+      link.update!(outcome: template == "human_check" ? "malware" : "bait_landing", **landing(template))
+      MissionAttempt.sole.attempt_actions.where(kind: %w[ click_link close_landing submit_credentials run_download share_details ]).delete_all
+      visit current_path
+      within("#mission_inbox") { click_on "URGENT invoice" }
+      within("#mission_reader") { find(".fake-link", text: "Pay now").click }
+
+      within("dialog") do
+        assert_text text
+        assert_selector "[data-testid=address-bar]", text: "https://larkhill-portal.example.net/login"
+        assert_no_selector "input[type=text], input[type=password], textarea"
+      end
+      assert_accessible
+      assert_no_answers
+
+      within("dialog") do
+        find("[data-testid=page-field] option", text: "#{field}:").select_option if field
+        click_on link.button
+        assert_text "that's been submitted"
+      end
+      assert_no_selector "[role=alert]"
+      assert_no_answers
+      within("dialog") { click_on "Close tab" }
+      assert_no_selector "dialog"
+      assert MissionAttempt.sole.scorecard.message_result_for("fake_invoice").compromised?, template
+    end
   end
 
   test "a disguised attachment asks before it runs, and running it just closes it" do

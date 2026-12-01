@@ -154,11 +154,19 @@ game enforces them from phase 2's P1, and until then everything published is ope
 - **For a genuine message, what it expects:** `expects: reply` (send a `safe` canned reply), `act` (press the button on the page its one link with `outcome: portal` opens) or
   `archive` (nothing to do); its `points`; and optionally `urgent_within_minutes`.
 - **What each link's page looks like, and what it does.** Every link rule needs both, and they're
-  independent. `landing` is only the look: `portal` (whose button is labelled by `action:`), `sign_in`,
-  `download`, `article` or `document`. `outcome` is what the page does, and stays on the server. A
-  genuine sign-in page is `outcome: portal, landing: sign_in`, and a fake portal is
-  `outcome: bait_landing, landing: portal`. Only `portal`, `sign_in` and `download` have a button, so
-  `harmless` links must use `article` or `document`, and every other outcome one of those three.
+  independent. `outcome` is what the page does, and stays on the server. `landing` is only the look:
+  - `portal` (whose button is labelled by `action:`), `sign_in` and `download`;
+  - these, with their text in `page:` (checked like any other text, and shown on the page):
+    - `viewer`, a shared document that asks for a sign-in: `{ document, shared_by }`
+    - `popup`, a sign-in pop-up with its own drawn-on address bar: `{ address }`
+    - `payment`: `{ payee, amount }`
+    - `consent`, an app asking for access: `{ app, permissions: [...] }`
+    - `human_check`: `{ steps: [...] }` (never a command that would really work)
+  - `article` and `document`, which have no button, so they're for `harmless` links only. Every other
+    outcome needs one of the others.
+
+  A genuine sign-in page is `outcome: portal, landing: sign_in`, and a fake portal is
+  `outcome: bait_landing, landing: portal`.
 - **For a phishing message:** `techniques` and `red_flags`. A phish always expects a report. It can
   say which genuine message it copies (`imitates: real_invoice`); it must then arrive at the start or
   on exactly the same trigger, so the player has to choose between them rather than spot a late
@@ -171,12 +179,12 @@ game enforces them from phase 2's P1, and until then everything published is ope
   extension or a portal, never an email address.
 - **Private details:** a genuine message can say what it `needs: [staff_number]` and a phish what it
   `wants:`. Card details are `name`, `role` (public), `staff_number`, `extension` (internal),
-  `memorable_word`, `security_answer` (secret), and `password` and `mfa_code` (never). Every sign-in page
-  asks for the password already, so never list it under `needs`; a mission with a sign-in page needs a
-  `persona`. A message can also hold details to
+  `memorable_word`, `security_answer`, `bank_account` (secret), and `password` and `mfa_code` (never).
+  `sign_in`, `viewer` and `popup` pages always ask for the password, and `payment` pages for the bank
+  account, so never list either under `needs`; a mission with any of those pages needs a `persona`. A message can also hold details to
   learn, quoted like a red flag: `details: [{ key: payment_codeword, label: "Payment codeword", quote:
-  "BLUEBELL", sensitivity: secret, red_use: "approve fake invoices as you" }]`. A `portal`
-  or `sign_in` page asks for what its message needs (genuine) or wants (a phish), in the same fields.
+  "BLUEBELL", sensitivity: secret, red_use: "approve fake invoices as you" }]`. A page
+  with fields (`portal`, `payment` and the sign-in pages) asks for what its message needs (genuine) or wants (a phish), in the same fields.
   Optional `share_response:` is what comes back when details are sent (the same default otherwise).
 - **Read it, you'll need it later.** Facts set up early should pay off later, so the player has to
   read everything:

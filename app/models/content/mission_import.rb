@@ -15,7 +15,10 @@ module Content
                        red_flags answer_in needs wants details share_response ].freeze
     DETAIL_KEYS = %i[ key label quote in sensitivity red_use ].freeze
     ARRIVAL_KEYS = %i[ after_handled after ].freeze
-    LINK_KEYS = %i[ match outcome landing action ].freeze
+    LINK_KEYS = %i[ match outcome landing action page ].freeze
+    MAX_PAGE_LIST = 6
+    # A human check's steps are only words, but they must never be instructions that would work.
+    REAL_COMMANDS = /\b(?:powershell|pwsh|cmd|mshta|rundll32|regsvr32|certutil|bitsadmin|msiexec|wscript|cscript|osascript|curl|wget|bash|zsh|python\d?|iex|iwr|invoke-\w+)\b/i
     ATTACHMENT_KEYS = %i[ name type size outcome ].freeze
     REPLY_KEYS = %i[ text outcome response ].freeze
     # An inbox mission is played in an email client and a messages mission on a phone, and each only shows
@@ -299,7 +302,7 @@ module Content
             hint: message.legit? ? "legitimate messages" : "phishing messages")
           landing = landing_for(rule_node, outcome)
           { node: rule_node, match: rule_node.required(:match), outcome:, landing:,
-            portal_action: portal_action_for(rule_node, landing) }
+            portal_action: portal_action_for(rule_node, landing), page: page_for(rule_node, landing) }
         end
 
         links = extracted_links.map do |extracted|
@@ -312,7 +315,7 @@ module Content
           link = message.links.find_or_initialize_by(key: extracted.key)
           rule[:node].saving do
             link.update!(display_url: extracted.text, actual_url: extracted.href, outcome: rule[:outcome],
-                         portal_action: rule[:portal_action], landing_template: rule[:landing])
+                         portal_action: rule[:portal_action], landing_template: rule[:landing], page: rule[:page])
           end
           link
         end
@@ -334,6 +337,35 @@ module Content
         elsif action
           rule_node.error!("action can only be set when landing is portal")
         end
+      end
+
+      # The text authored for a page, exactly what its template shows: page: { payee: …, amount: … }.
+      def page_for(rule_node, landing)
+        fields = Link::PAGE_FIELDS.fetch(landing, [])
+        if fields.empty?
+          rule_node.error!("page can't be set when landing is #{landing}") if rule_node.key?(:page)
+          return {}
+        end
+
+        rule_node.error!("page is required when landing is #{landing} (#{fields.join(", ")})") unless rule_node.key?(:page)
+        node = rule_node.child(:page)
+        node.allow_only!(*fields)
+        page = fields.index_with { |field| field.in?(Link::PAGE_LISTS) ? page_list(node, field) : fictional(node, field, node.required(field)) }
+        if landing == "popup" && !page["address"].start_with?("https://")
+          node.error!("address must start with https://, like the address bars it imitates")
+        end
+        if landing == "human_check" && (command = page["steps"].join("\n")[REAL_COMMANDS])
+          node.error!("steps mention a real command (#{command}): use a made-up one that can't do anything")
+        end
+        page
+      end
+
+      def page_list(node, field)
+        list = node.required(field, Array)
+        unless list.size <= MAX_PAGE_LIST && list.all? { |text| text.is_a?(String) && text.present? }
+          node.error!("#{field} must be a list of 1 to #{MAX_PAGE_LIST} pieces of text")
+        end
+        list.map { |text| fictional(node, field, text.strip) }
       end
 
       # What the page looks like. It's always authored, never worked out from the outcome, so the look

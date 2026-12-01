@@ -53,7 +53,7 @@ class MissionAttempt::Tab
     if !trap?
       # Opening a genuine attachment is never what its message asks for, so it's logged but scores nothing.
       attachment ? :open_file : :use_portal
-    elsif landing == "download"
+    elsif landing.in?(Link::RUN_TEMPLATES)
       :run_download
     else
       :submit_credentials
@@ -93,14 +93,23 @@ class MissionAttempt::Tab
   end
 
   # The details the page asks for, as labelled fields each filled by picking a chip: what a genuine
-  # message needs, or what a phish wants. A sign-in page always asks for the password, first. Only
-  # shown on the page the player chose to open.
+  # message needs, or what a phish wants. What the page always asks for (the password, or the bank
+  # account on a payment page) comes first. Only shown on the page the player chose to open.
   def fields
     return [] unless link&.form?
 
     keys = message.phish? ? message.wants : message.needs
-    keys = [ "password", *keys ].uniq if link.sign_in_page?
-    keys.filter_map { |key| message.mission.detail(key) }
+    [ link.required_detail, *keys ].compact.uniq.filter_map { |key| message.mission.detail(key) }
+  end
+
+  # The detail the page won't go on without, if there is one.
+  def required_detail
+    message.mission.detail(link.required_detail) if link&.required_detail
+  end
+
+  # The text authored for the page (see Link::PAGE_FIELDS).
+  def page
+    link&.page || {}
   end
 
   # The label on the page's button, if it has one.

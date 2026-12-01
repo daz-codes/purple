@@ -15,8 +15,10 @@ class MissionAttempt::TabTest < ActiveSupport::TestCase
     link = links(:fake_invoice_link)
     { %w[ bait_landing sign_in ] => :submit_credentials, %w[ bait_landing portal ] => :submit_credentials,
       %w[ malware download ] => :run_download, %w[ portal sign_in ] => :use_portal,
-      %w[ portal download ] => :use_portal }.each do |(outcome, landing_template), kind|
-      link.update!(outcome:, landing_template:, portal_action: ("Confirm" if landing_template == "portal"))
+      %w[ portal download ] => :use_portal, %w[ bait_landing popup ] => :submit_credentials,
+      %w[ bait_landing consent ] => :submit_credentials, %w[ malware human_check ] => :run_download,
+      %w[ portal human_check ] => :use_portal, %w[ portal payment ] => :use_portal }.each do |(outcome, landing_template), kind|
+      link.update!(outcome:, **landing(landing_template))
       tab = MissionAttempt::Tab.new(message: messages(:fake_invoice).reload, source: { "link" => "l1" })
 
       assert_equal [ outcome != "portal", kind ], [ tab.trap?, tab.press_kind ], "#{outcome} on #{landing_template}"

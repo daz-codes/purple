@@ -59,19 +59,22 @@ module MissionAttempt::Browsing
       record kind, message:, result: source
     end
 
-    def current_tab_showing!(landing, otherwise)
+    def current_tab_showing!(landings, otherwise)
       tab = current_tab
-      reject otherwise unless tab&.landing == landing
+      reject otherwise unless tab&.landing.in?(landings)
       reject "That's already been sent." if tab.submitted?
       tab
     end
 
     # Presses the open page's button, sharing any chips picked for its fields first. The page must show
-    # the given landing, so every look has its own move, and the same one whether it's genuine or not.
-    def press_button(landing, otherwise, details: [])
+    # one of the given landings, so the move depends on the page's look, never on whether it's genuine.
+    # A page that always asks for a detail insists on it, genuine or not, so trying something else
+    # first says nothing about the page.
+    def press_button(landings, otherwise, details: [])
       acting_on do
-        tab = current_tab_showing!(landing, otherwise)
-        reject "Pick your password to sign in." if landing == "sign_in" && Array(details).map(&:to_s).exclude?("password")
+        tab = current_tab_showing!(landings, otherwise)
+        required = tab.required_detail
+        reject "Pick your #{required.label.downcase} first." if required && Array(details).map(&:to_s).exclude?(required.key)
         share_on_page(tab, details)
         record tab.press_kind, message: tab.message, result: tab.source
       end

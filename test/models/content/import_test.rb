@@ -130,9 +130,51 @@ class Content::ImportTest < ActiveSupport::TestCase
     @mission["messages"].first["needs"] = %w[ password ]
     assert_import_error "leave it out of needs"
 
+    @mission["messages"].first["needs"] = %w[ bank_account ]
+    assert_import_error "leave it out of needs"
+
     @mission["messages"].first.delete("needs")
     @mission.delete("persona")
-    assert_import_error "has a sign-in page, so the mission needs a persona"
+    assert_import_error "has a sign_in page, so the mission needs a persona"
+  end
+
+  test "every page that needs text imports with it, whether it's genuine or a trap" do
+    LandingPagesHelper::LANDING_PAGES.each do |landing, page|
+      [ @mission["messages"].first, @mission["messages"].last ].each do |message|
+        message["links"].first.merge!("landing" => landing, "page" => page.deep_dup).delete("action")
+      end
+      import!
+
+      imported = Link.joins(message: :mission).where(missions: { slug: "month-end" })
+      assert_equal [ [ landing, page ] ] * 2, imported.map { |link| [ link.landing_template, link.page ] }
+    end
+  end
+
+  test "page text rules: exactly the template's text, fiction only, and no real commands" do
+    link = @mission["messages"].last["links"].first
+    link["page"] = { "payee" => "Tidemark" }
+    assert_import_error "page can't be set when landing is sign_in"
+
+    link.merge!("landing" => "payment", "page" => { "payee" => "Tidemark" })
+    assert_import_error "amount is required"
+    link["page"] = { "payee" => "Tidemark", "amount" => "£5", "legit" => "no" }
+    assert_import_error "unknown key legit"
+    link["page"] = { "payee" => "PayPal", "amount" => "£5" }
+    assert_import_error "payee mentions names outside the reserved fictional set"
+    link.delete("page")
+    assert_import_error "page is required when landing is payment"
+
+    link.merge!("landing" => "popup", "page" => { "address" => "https://login.realbank.com" })
+    assert_import_error "address mentions names outside"
+    link["page"] = { "address" => "login.larkhill.example" }
+    assert_import_error "must start with https://"
+
+    link.merge!("landing" => "human_check", "page" => { "steps" => [ "Paste powershell -enc AAAA" ] })
+    assert_import_error "steps mention a real command"
+    link["page"] = { "steps" => [ "Visit evil.com" ] }
+    assert_import_error "steps mentions names outside"
+    link["page"] = { "steps" => [ "One", 2 ] }
+    assert_import_error "steps must be a list of 1 to 6"
   end
 
   test "persona rules: a short capital prefix, a real question, fiction only" do
@@ -438,9 +480,9 @@ class Content::ImportTest < ActiveSupport::TestCase
                                      /match "nowhere.example" doesn't match any link/ ],
       "a link with no landing" => [ ->(s) { s["messages"].last["links"].first.delete("landing") }, /landing is required/ ],
       "an unknown landing" => [ ->(s) { s["messages"].last["links"].first["landing"] = "credential_harvest" },
-                                /landing must be one of portal, sign_in, download, article, document/ ],
+                                /landing must be one of portal, payment, consent, sign_in, viewer, popup, download, human_check, article, document/ ],
       "a trap with nothing to press" => [ ->(s) { s["messages"].last["links"].first["landing"] = "article" },
-                                          /landing for a bait_landing link must be one of portal, sign_in, download/ ],
+                                          /landing for a bait_landing link must be one of portal, payment, consent, sign_in/ ],
       "a harmless page with a button" => [ ->(s) { s["messages"].last["links"].first["outcome"] = "harmless" },
                                            /landing for a harmless link must be one of article, document/ ],
       "an unknown technique" => [ ->(s) { s["messages"].last["techniques"] = [ "made_up" ] }, /unknown technique "made_up"/ ],

@@ -15,6 +15,7 @@ class MissionAttempt::IdentifiedTest < ActiveSupport::TestCase
     assert_match(/\A[A-Z]+ [A-Z]+\z/, persona.memorable_word)
     assert_includes MissionAttempt::Persona::NAMES, persona.security_answer
     assert_match(/\A[A-Z][a-z]+-[A-Z][a-z]+-\d{2}\z/, persona.password)
+    assert_match(/\A00-00-00 \d{8}\z/, persona.bank_account)
   end
 
   test "the details are stored, so they stay the same for the whole attempt" do

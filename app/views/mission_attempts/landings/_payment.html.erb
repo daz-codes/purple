@@ -1,0 +1,18 @@
+<%# A payment page, genuine or not. Nothing here may differ between the two, apart from the text
+    authored for the page. The bank account is the persona's made-up one, picked as a chip. %>
+<%= render "mission_attempts/landings/site_header", tab: %>
+<div class="px-6 py-10">
+  <div class="mx-auto max-w-md rounded-xl border border-slate-200 p-6 shadow-sm">
+    <h2 class="text-2xl font-bold">Make a payment</h2>
+    <dl class="mt-4 space-y-2 text-sm">
+      <div class="flex justify-between gap-3"><dt class="text-slate-600">Pay to</dt><dd class="font-semibold"><%= tab.page["payee"] %></dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-slate-600">Amount</dt><dd class="font-semibold"><%= tab.page["amount"] %></dd></div>
+    </dl>
+
+    <%= form_with url: mission_attempt_tab_portal_submission_path(attempt), class: "mt-6 space-y-4" do %>
+      <%= render "mission_attempts/landings/detail_fields", attempt:, tab: %>
+      <button type="submit" class="btn w-full bg-slate-900 text-white hover:bg-slate-700"><%= tab.button %></button>
+      <p class="text-xs text-slate-600">Use the bank account from your details card. Never use a real one.</p>
+    <% end %>
+  </div>
+</div>

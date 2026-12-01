@@ -208,6 +208,18 @@ module DebriefsHelper
       when "sign_in"
         "Don't sign in from a link in a message. Go to the site you already know, by bookmark or by typing its address, " \
           "and check the address bar before you type a password. A padlock only means the connection is encrypted, not that the site is genuine."
+      when "viewer"
+        "A shared document that wants your password is a common trap. Check the address bar before you sign in, or find the " \
+          "document by going to the site you already know."
+      when "popup"
+        "A pop-up drawn inside a page can show any address it likes. Only trust the browser's own address bar, at the top of the window."
+      when "payment"
+        "Before you pay, check the address bar, then check the payee and amount with someone you already know, through a channel you already trust."
+      when "consent"
+        "Allowing an app can give it your mailbox without your password, and changing your password may not take that back. Check " \
+          "its name and what it asks for, and ask IT if you're not sure."
+      when "human_check"
+        "A real check that you're human never asks you to run or paste a command. If a page does, close it and report it."
       when "download"
         "Don't open files you weren't expecting, and read the whole file name: one that ends in .exe is a program, whatever it says before that, " \
           "and one that ends in .docm is a document that can run code."
@@ -256,8 +268,8 @@ module DebriefsHelper
       when "click_link" then [ "Clicked the link to #{tab_label(tab)} in #{subject}", tab&.trap? ? :warn : :neutral ]
       when "open_attachment" then [ "Clicked the attachment #{tab_label(tab)} from #{subject}", tab&.trap? ? :warn : :neutral ]
       when "close_landing" then [ "Closed #{tab_label(tab)}", tab&.trap? ? :good : :neutral ]
-      when "submit_credentials" then [ "#{tab&.landing == "portal" ? "Pressed “#{tab.button}”" : "Entered a password"} on #{tab_label(tab)}: compromised", :bad ]
-      when "run_download" then [ "Ran #{tab_label(tab)}: compromised", :bad ]
+      when "submit_credentials" then [ "#{tab&.landing.in?(Link::SUBMIT_TEMPLATES) ? "Pressed “#{tab.button}”" : "Entered a password"} on #{tab_label(tab)}: compromised", :bad ]
+      when "run_download" then [ "#{tab&.landing == "human_check" ? "Followed the steps on" : "Ran"} #{tab_label(tab)}: compromised", :bad ]
       when "open_file" then [ "Opened #{tab_label(tab)}", :neutral ]
       when "use_portal" then [ "Pressed “#{tab&.button || "the button"}” on #{tab_label(tab)}", :good ]
       when "flag_element"
@@ -432,6 +444,21 @@ module DebriefsHelper
       elsif tab.landing == "portal"
         "You pressed “#{tab.button}” on the fake page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
           "has whatever you gave it, and knows you'll act on its messages."
+      elsif tab.landing == "payment"
+        "You made a payment on the fake page at #{tab.host}. It just said “submitted”, but in a real attack the money would be gone, " \
+          "and Red now has the company's bank account."
+      elsif tab.landing == "consent"
+        "You gave #{tab.page["app"]} access to your account at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
+          "has everything you allowed, without ever needing your password."
+      elsif tab.landing == "human_check"
+        "You followed the steps on the fake check at #{tab.host}. It just said “submitted”, but in a real attack those steps " \
+          "would have run Red's program on your computer."
+      elsif tab.landing == "popup"
+        "You entered a password in a pop-up at #{tab.host}. Its address bar said #{tab.page["address"]}, but that was only a drawing " \
+          "on the page. In a real attack Red now has your password."
+      elsif tab.landing == "viewer"
+        "You entered a password to see “#{tab.page["document"]}” at #{tab.host}. It just said “submitted”, but the document was " \
+          "only bait. In a real attack Red now has your password."
       elsif tab.landing == "sign_in"
         "You entered a password on the fake sign-in page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
           "has your password: they could read your email and send phish to your colleagues from your account."
@@ -443,7 +470,7 @@ module DebriefsHelper
     end
 
     def near_miss_sentence(tab)
-      if tab.landing == "portal"
+      if tab.landing.in?(Link::ACTION_TEMPLATES - %w[ sign_in download ])
         "You opened the fake page at #{tab.host}, but closed it without pressing anything. A close call: " \
           "check where a link goes before you click it."
       elsif tab.landing == "sign_in"

@@ -32,6 +32,21 @@ class MissionAttempt::CompromisableTest < ActiveSupport::TestCase
     end
   end
 
+  test "a payment page insists on the bank account: right on a genuine one, and a leak on a fake" do
+    [ links(:real_invoice_link), links(:fake_invoice_link) ].each do |link|
+      link.update!(landing("payment"))
+      @attempt.visit(link.reload)
+      assert_raises(MissionAttempt::Rejected, match: /Pick your company bank account/) { @attempt.use_portal(details: %w[ extension ]) }
+      @attempt.use_portal(details: %w[ bank_account ])
+    end
+
+    genuine, fake = %w[ real_invoice fake_invoice ].map { |key| @attempt.scorecard.message_result_for(key) }
+    assert genuine.done?
+    assert_empty genuine.overshares
+    assert fake.compromised?
+    assert_equal [ "bank_account" ], @attempt.scorecard.leaked_details.map { |share| share["detail"] }
+  end
+
   test "a trap that looks like a portal catches the player, and shows what a genuine portal does" do
     links(:fake_invoice_link).update!(landing_template: "portal", portal_action: "Approve invoice")
     @attempt.visit(links(:fake_invoice_link).reload)

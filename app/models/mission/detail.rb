@@ -32,6 +32,7 @@ class Mission::Detail
     [ "extension", "Desk extension", "internal", "call colleagues as if from your desk, and sound like an insider" ],
     [ "memorable_word", "Memorable word", "secret", "pass the IT phone line's security check as you and have your password reset" ],
     [ "security_answer", "Security answer", "secret", "answer your account's security question and take it over" ],
+    [ "bank_account", "Company bank account", "secret", "take payments from the company's account" ],
     [ "password", "Password", "never", "sign in as you, read your email, and send phish to your colleagues from your account" ],
     [ "mfa_code", "MFA code", "never", "sign in as you, straight past your second factor" ]
   ].map { |key, label, sensitivity, red_use| new(key:, label:, sensitivity:, red_use:) }.freeze

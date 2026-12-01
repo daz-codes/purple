@@ -12,7 +12,7 @@ class MissionAttempt::SharingTest < ActiveSupport::TestCase
   end
 
   test "chips are the persona card's details (not the MFA code until a page asks for one) and the player's notes" do
-    assert_equal %w[ name role staff_number extension memorable_word security_answer password ], @attempt.chips.map(&:id)
+    assert_equal %w[ name role staff_number extension memorable_word security_answer bank_account password ], @attempt.chips.map(&:id)
     assert_equal @attempt.persona.staff_number, @attempt.chips.find { |chip| chip.id == "staff_number" }.value
 
     @attempt.save_note(messages(:newsletter), "p1s1")

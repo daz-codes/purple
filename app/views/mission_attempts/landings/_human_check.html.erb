@@ -1,0 +1,21 @@
+<%# A check that the visitor is human, genuine or not. Nothing here may differ between the two, apart
+    from the steps authored for the page. The steps are only words: nothing is put on the clipboard,
+    they can't be selected to copy, and the tick box has no name, so it's never sent. %>
+<%= render "mission_attempts/landings/site_header", tab: %>
+<div class="px-6 py-10">
+  <div class="mx-auto max-w-md rounded-xl border border-slate-200 p-6 shadow-sm">
+    <h2 class="text-xl font-bold">Check you're human</h2>
+    <label class="mt-4 flex items-center gap-3 rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-medium">
+      <input type="checkbox" class="size-5" autocomplete="off"> I'm not a robot
+    </label>
+    <p class="mt-4 text-sm text-slate-600">To continue:</p>
+    <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm break-words select-none" data-testid="check-steps">
+      <% tab.page["steps"].each do |step| %>
+        <li><%= step %></li>
+      <% end %>
+    </ol>
+    <div class="mt-6 flex justify-end">
+      <%= button_to tab.button, mission_attempt_tab_download_run_path(attempt), class: "btn bg-slate-900 text-white hover:bg-slate-700" %>
+    </div>
+  </div>
+</div>

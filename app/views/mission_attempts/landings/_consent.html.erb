@@ -1,0 +1,18 @@
+<%# An app asking for access to the player's account, genuine or not. Nothing here may differ between
+    the two, apart from the text authored for the page: the app's name and what it asks for. %>
+<%= render "mission_attempts/landings/site_header", tab: %>
+<div class="px-6 py-10">
+  <div class="mx-auto max-w-md rounded-xl border border-slate-200 p-6 shadow-sm">
+    <h2 class="text-xl font-bold"><%= tab.page["app"] %> wants access to your work account</h2>
+    <p class="mt-4 text-sm text-slate-600">If you allow it, this app will be able to:</p>
+    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+      <% tab.page["permissions"].each do |permission| %>
+        <li><%= permission %></li>
+      <% end %>
+    </ul>
+    <div class="mt-6 flex justify-end gap-3">
+      <%= button_to "Cancel", mission_attempt_tab_path(attempt), method: :delete, class: "btn border border-slate-300 hover:bg-slate-100" %>
+      <%= button_to tab.button, mission_attempt_tab_portal_submission_path(attempt), class: "btn bg-slate-900 text-white hover:bg-slate-700" %>
+    </div>
+  </div>
+</div>
