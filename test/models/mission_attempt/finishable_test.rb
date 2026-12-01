@@ -20,6 +20,21 @@ class MissionAttempt::FinishableTest < ActiveSupport::TestCase
     assert_equal @attempt.scorecard.total, @attempt.score
   end
 
+  test "an attempt finished before the speed bonus tapered still scores what it did then" do
+    travel_to Time.current
+    @attempt.archive(messages(:newsletter))
+    @attempt.visit(links(:real_invoice_link))
+    @attempt.use_portal
+    @attempt.archive(messages(:real_invoice))
+    @attempt.report(messages(:fake_invoice))
+    travel 100.seconds
+    @attempt.archive(messages(:supplier_thanks))
+    assert_equal 33, @attempt.scorecard.speed_bonus # 500 of 600 seconds left
+
+    @attempt.update_column(:result_content, @attempt.result_content.except("fair_checks"))
+    assert_equal 20, MissionAttempt.find(@attempt.id).scorecard.speed_bonus # one full 5 minutes
+  end
+
   test "standing down ends the mission, and what's left counts as ignored" do
     @attempt.stand_down
 

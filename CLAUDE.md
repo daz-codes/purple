@@ -57,14 +57,16 @@ Rails connects over the default socket, so that doesn't matter for the app.
 ## Game rules that must never be broken
 
 - **The server is the single source of truth.** Every game action (open message, expand headers,
-  verify, click link, use a portal, submit credentials, reply, ask why, flag, save a note, share details,
-  report, archive, use hint, stand down) is a POST that the server records as an `AttemptAction`, stamped with the attempt's elapsed time
-  (real time plus penalties, measured only on the server). The client never computes the score, the
+  check (use the message's contact details, call the directory, open a bookmark), click link, use a
+  portal, submit credentials, reply, ask why, flag, save a note, share details, report, archive, use
+  hint, stand down) is a POST that the server records as an `AttemptAction`, stamped with the attempt's
+  elapsed time (real time plus penalties, measured only on the server). The client never computes the score, the
   time, what arrives next or the outcome.
 - **Never send hidden answers to the browser** before the debrief: no `legit` flags, what a message
-  expects or is worth, arrival triggers, red flags or their quotes, which earlier message a red flag
-  contradicts or a question's answer was in, link, attachment or reply outcomes, what a message
-  needs or wants, detail sensitivities, which details a message holds or whether a note matches one,
+  expects or is worth, arrival triggers, what a bookmark settles or which message something waiting
+  there is about, link tasks, red flags or their quotes, which earlier message a red flag contradicts
+  or a question's answer was in, link, attachment or reply outcomes, what a message needs or wants,
+  detail sensitivities, which details a message holds or whether a note matches one,
   or technique tags in HTML, data attributes, JSON or Turbo Streams. System tests assert this. (A page
   the player opened shows a field for each detail it asks for, the same way on genuine and lookalike
   pages.)
@@ -93,9 +95,11 @@ Rails connects over the default socket, so that doesn't matter for the app.
    descriptive ids are rejected.
 4. **Fiction only:** reserved domains (`example.com`, `.example`, `.test`, `.invalid`) and invented
    companies. The importer rejects any other URL. No real brands.
-5. Mock login pages never collect anything: the server records only *that* a password was submitted,
-   never what was typed. Placeholder: "Never enter a real password". Private details (M7b) are shared
-   only by picking chips of the player's generated persona values and saved notes, posted as chip ids:
+5. Mock login pages never collect anything real: they have no text box. The password is the persona's
+   generated, fictional one, picked as a chip like any other detail, and so is the bank account on
+   payment pages. Pages that ask for either insist on it, genuine or not. A human check's steps are only
+   words: nothing is copied or run, and the importer only accepts steps on its reviewed list
+   (`HUMAN_CHECK_STEPS`), where any command is made up. Private details (M7b) are shared only by picking chips of the player's generated persona values and saved notes, posted as chip ids:
    there is no free-text field anywhere in play, except Phase 2 lab inputs such as a signals flag
    (`docs/PLAN-phase-2.md` §3): warned, capped at 200 characters with control characters stripped,
    filtered from the logs, and always rendered escaped.

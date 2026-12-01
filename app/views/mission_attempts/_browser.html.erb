@@ -22,7 +22,13 @@
         </div>
       <% end %>
 
-      <div class="max-h-[70vh] overflow-y-auto bg-white text-slate-900">
+      <% if attempt.mission.bookmarks.any? %>
+        <nav class="flex flex-wrap gap-1 border-b border-line bg-surface-raised px-3 py-1" aria-label="Bookmarks">
+          <%= render "mission_attempts/bookmarks", attempt:, message: tab.message, button_class: "btn-ghost py-0.5 text-xs" %>
+        </nav>
+      <% end %>
+
+      <div class="max-h-[70vh] overflow-y-auto bg-white text-slate-900 scheme-light">
         <%= render landing_partial(tab), attempt:, tab: %>
       </div>
     </dialog>

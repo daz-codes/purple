@@ -50,8 +50,8 @@
           <% if scorecard.relaxed? %>
             Not timed: you played in relaxed mode.
           <% else %>
-            <%= debrief_points(MissionAttempt::Scorecard::SPEED_BLOCK_POINTS) %> for each full 5 minutes under the
-            <%= mission.par_minutes %>-minute target, for clearing everything. Each call-back adds <%= MissionAttempt::Timed::CALL_PENALTY %> seconds.
+            <%= debrief_points(MissionAttempt::Scorecard::SPEED_BLOCK_POINTS) %> for <%= scorecard.fair_checks? ? "every" : "each full" %>
+            5 minutes under the <%= mission.par_minutes %>-minute target, for clearing everything.
           <% end %>
         </dd>
       </div>

@@ -22,6 +22,14 @@ directory:
   - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210" }
   - { name: "Brightwell Services", team: "Supplier", contact: "0117 496 0754, from the signed contract" }
   - { name: "Facilities", team: "Facilities", contact: "Ext 4300" }
+bookmarks:
+  - name: "Supplier portal"
+    url: "https://suppliers.larkhill.example/"
+    settles: [supplier_setup, fake_bank_details, fake_first_invoice, bank_chaser]
+    waiting:
+      - { message: supplier_setup, text: "Brightwell Services, to set up today. Bank details checked by phone" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
 
 messages:
   - key: supplier_setup
@@ -39,7 +47,7 @@ messages:
       <p>Their bank details are already in the portal, checked by phone against the contract. Bank details are never accepted by email.</p>
       <p><a href="https://suppliers.larkhill.example/new/brightwell">Set up Brightwell</a></p>
     links:
-      - { match: "suppliers.larkhill.example", outcome: portal, action: "Approve Brightwell's supplier record" }
+      - { match: "suppliers.larkhill.example", outcome: portal, landing: portal, action: "Approve Brightwell's supplier record" }
     verify_result: "Procurement confirms Brightwell signed yesterday and needs setting up."
 
   - key: fake_bank_details
@@ -47,7 +55,7 @@ messages:
     legit: false
     imitates: supplier_setup
     wants: [staff_number]
-    techniques: [lookalike_domain, payment_change_pretext, malicious_link, credential_harvest]
+    techniques: [lookalike_domain, payment_change_pretext, malicious_link]
     from_name: "Brightwell Services"
     from_address: "accounts@brightwell-services.example.net"
     to_address: "you@larkhill.example"
@@ -56,7 +64,7 @@ messages:
       <p>Welcome aboard! Please use the bank details on the attached page for all payments to us, not the ones in your portal.</p>
       <p><a href="https://brightwell-services.example.net/larkhill/bank">See our bank details</a></p>
     links:
-      - { match: "brightwell-services.example.net", outcome: bait_landing }
+      - { match: "brightwell-services.example.net", outcome: bait_landing, landing: portal, action: "Use these bank details" }
     verify_result: "Brightwell (on the contract number): \"We didn't send that. Our details are the ones in your portal.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Unverified sender domain",
@@ -74,6 +82,8 @@ messages:
     from_address: "facilities@larkhill.example"
     to_address: "all-staff@larkhill.example"
     subject: "New cleaners start Monday"
+    attachments:
+      - { name: "Cleaning_Schedule.pdf", type: "application/pdf", size: "58 KB", outcome: harmless }
     body_html: |
       <p>Brightwell Services start cleaning the office from Monday, every weekday evening after 6pm.</p>
       <p>Please clear your desk before you go home.</p>

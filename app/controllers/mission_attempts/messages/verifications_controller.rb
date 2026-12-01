@@ -1,4 +1,4 @@
-# Calls the sender back on a number the player already holds.
+# Calls someone from the staff directory about a message.
 class MissionAttempts::Messages::VerificationsController < ApplicationController
   include MissionPlay
   include MissionAttemptMessageScoped

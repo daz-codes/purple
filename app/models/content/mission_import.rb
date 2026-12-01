@@ -2,12 +2,12 @@ module Content
   # Validates one mission YAML file and upserts it (and its messages, links, red flags and hints) by key, deleting children that are no longer in the file. Runs inside the importer's
   # transaction, so any error leaves the database untouched.
   class MissionImport
-    include PrivateDetails, StoryLinks
+    include PrivateDetails, StoryLinks, Bookmarks
 
     MISSION_KEYS = %i[ slug title kind difficulty par_minutes position published briefing
-                     learning_summary persona directory messages intercepts hints ].freeze
+                     learning_summary persona directory bookmarks messages intercepts hints ].freeze
     # A signals mission is a queue of intercepts (Content::InterceptImport): no messages, persona or directory.
-    MESSAGE_MISSION_ONLY = %i[ persona directory messages ].freeze
+    MESSAGE_MISSION_ONLY = %i[ persona directory bookmarks messages ].freeze
     PERSONA_KEYS = %i[ name role staff_prefix security_question ].freeze
     DIRECTORY_KEYS = %i[ name team contact ].freeze
     MESSAGE_KEYS = %i[ key channel arrives legit imitates expects points urgent_within_minutes techniques from_name
@@ -15,7 +15,18 @@ module Content
                        red_flags answer_in needs wants details share_response ].freeze
     DETAIL_KEYS = %i[ key label quote in sensitivity red_use ].freeze
     ARRIVAL_KEYS = %i[ after_handled after ].freeze
-    LINK_KEYS = %i[ match outcome landing action ].freeze
+    LINK_KEYS = %i[ match outcome landing action task page ].freeze
+    MAX_PAGE_LIST = 6
+    # Every step a human check can show, word for word. Steps are only words, but a player could type
+    # what they say, so they must never be instructions that would work. No list of real commands could
+    # be complete, so new steps are added here, where they're reviewed. Any command must be made up.
+    HUMAN_CHECK_STEPS = [
+      "Tick the box above.",
+      "Press Continue to send your onboarding form.",
+      "Press the Windows key and R together.",
+      "Paste the code we copied for you: verify-mailbox --claim 10GB",
+      "Press Enter, then press Continue."
+    ].freeze
     ATTACHMENT_KEYS = %i[ name type size outcome ].freeze
     REPLY_KEYS = %i[ text outcome response ].freeze
     # An inbox mission is played in an email client and a messages mission on a phone, and each only shows
@@ -30,11 +41,6 @@ module Content
     STORY_LINK_KEYS = %i[ message quote ].freeze
     HINT_KEYS = %i[ body penalty_percent ].freeze
 
-    # The landing page each link outcome opens in the in-game browser.
-    LANDINGS = {
-      "portal" => "portal", "harmless" => "harmless",
-      "bait_landing" => "credential_harvest", "malware" => "malware_download"
-    }.freeze
     LEGIT_LINK_OUTCOMES = %w[ portal harmless ].freeze
     PHISH_LINK_OUTCOMES = %w[ bait_landing malware harmless ].freeze
     ATTACHMENT_OUTCOMES = %w[ harmless malware ].freeze
@@ -82,6 +88,7 @@ module Content
         check_imitations_arrive_with_their_genuine_message
         check_phishes_have_follow_ups_too
         check_private_details
+        import_bookmarks
         check_lazy_play_doesnt_pay
       end
 
@@ -302,8 +309,10 @@ module Content
           rule_node.allow_only!(*LINK_KEYS)
           outcome = one_of(rule_node, :outcome, allowed_outcomes,
             hint: message.legit? ? "legitimate messages" : "phishing messages")
-          { node: rule_node, match: rule_node.required(:match), outcome:, portal_action: portal_action_for(rule_node, outcome),
-            landing: landing_for(rule_node, outcome) }
+          landing = landing_for(rule_node, outcome)
+          { node: rule_node, match: rule_node.required(:match), outcome:, landing:,
+            portal_action: portal_action_for(rule_node, landing),
+            task: task_for(rule_node, outcome, landing), page: page_for(rule_node, landing) }
         end
 
         links = extracted_links.map do |extracted|
@@ -316,7 +325,8 @@ module Content
           link = message.links.find_or_initialize_by(key: extracted.key)
           rule[:node].saving do
             link.update!(display_url: extracted.text, actual_url: extracted.href, outcome: rule[:outcome],
-                         portal_action: rule[:portal_action], landing_template: rule[:landing])
+                         portal_action: rule[:portal_action], landing_template: rule[:landing],
+                         task: rule[:task], page: rule[:page])
           end
           link
         end
@@ -329,21 +339,64 @@ module Content
         message.links.where.not(id: links.map(&:id)).destroy_all
       end
 
-      # The button on a portal page: what the player does there ("Confirm the delivery slot").
-      def portal_action_for(rule_node, outcome)
+      # The button on a page that looks like a portal, genuine or not ("Confirm the delivery slot").
+      def portal_action_for(rule_node, landing)
         action = rule_node.optional(:action)
-        if outcome == "portal"
-          rule_node.error!("action is required when outcome is portal (the button on the portal page)") unless action
+        if landing == "portal"
+          rule_node.error!("action is required when landing is portal (the button on the page)") unless action
           fictional(rule_node, :action, action)
         elsif action
-          rule_node.error!("action can only be set when outcome is portal")
+          rule_node.error!("action can only be set when landing is portal")
         end
       end
 
+      # What a genuine page is for ("Submit my claim"), for the debrief, when its button can't say.
+      def task_for(rule_node, outcome, landing)
+        task = rule_node.optional(:task)
+        if outcome == "portal" && landing != "portal"
+          rule_node.error!("task is required when a genuine page isn't a portal (what the player does there, for the debrief)") unless task
+          fictional(rule_node, :task, task)
+        elsif task
+          rule_node.error!("task is only for genuine pages that aren't portals (a portal's action says it)")
+        end
+      end
+
+      # The text authored for a page, exactly what its template shows: page: { payee: …, amount: … }.
+      def page_for(rule_node, landing)
+        fields = Link::PAGE_FIELDS.fetch(landing, [])
+        if fields.empty?
+          rule_node.error!("page can't be set when landing is #{landing}") if rule_node.key?(:page)
+          return {}
+        end
+
+        rule_node.error!("page is required when landing is #{landing} (#{fields.join(", ")})") unless rule_node.key?(:page)
+        node = rule_node.child(:page)
+        node.allow_only!(*fields)
+        page = fields.index_with { |field| field.in?(Link::PAGE_LISTS) ? page_list(node, field) : fictional(node, field, node.required(field)) }
+        if landing == "popup" && !page["address"].start_with?("https://")
+          node.error!("address must start with https://, like the address bars it imitates")
+        end
+        if landing == "human_check" && (unapproved = page["steps"] - HUMAN_CHECK_STEPS).any?
+          node.error!("steps must all be in HUMAN_CHECK_STEPS, so they're reviewed (got #{unapproved.first.inspect})")
+        end
+        page
+      end
+
+      def page_list(node, field)
+        list = node.required(field, Array)
+        unless list.size <= MAX_PAGE_LIST && list.all? { |text| text.is_a?(String) && text.present? }
+          node.error!("#{field} must be a list of 1 to #{MAX_PAGE_LIST} pieces of text")
+        end
+        list.map { |text| fictional(node, field, text.strip) }
+      end
+
+      # What the page looks like. It's always authored, never worked out from the outcome, so the look
+      # can't give the outcome away. A page needs a button exactly when there's something to do or fall for.
       def landing_for(rule_node, outcome)
-        landing = rule_node.optional(:landing, String, default: LANDINGS.fetch(outcome))
-        unless landing == LANDINGS.fetch(outcome)
-          rule_node.error!("landing for a #{outcome} link must be #{LANDINGS.fetch(outcome)} (got #{landing})")
+        landing = one_of(rule_node, :landing, Link::LANDING_TEMPLATES)
+        if (outcome == "harmless") == landing.in?(Link::ACTION_TEMPLATES)
+          allowed = outcome == "harmless" ? Link::LANDING_TEMPLATES - Link::ACTION_TEMPLATES : Link::ACTION_TEMPLATES
+          rule_node.error!("landing for a #{outcome} link must be one of #{allowed.join(", ")} (got #{landing})")
         end
         landing
       end

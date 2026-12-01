@@ -45,6 +45,67 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert shipped.joins(:techniques).exists?(techniques: { key: "mfa_fatigue" }), "a mission needs an MFA-fatigue run"
   end
 
+  test "what a page looks like never gives a link away: genuine and phishing messages both use every look" do
+    Content::Import.new.run
+    links = Link.joins(message: :mission).where(missions: { slug: shipped_mission_slugs })
+    genuine, phishing = [ true, false ].map { |legit| links.where(messages: { legit: }) }
+
+    assert_equal Link::LANDING_TEMPLATES.sort, genuine.distinct.pluck(:landing_template).sort, "looks used by genuine messages"
+    assert_equal Link::LANDING_TEMPLATES.sort, phishing.distinct.pluck(:landing_template).sort, "looks used by phishing messages"
+    traps = phishing.select(&:trap?).map(&:landing_template).uniq
+    assert_equal Link::ACTION_TEMPLATES.sort, traps.sort, "looks used by traps"
+  end
+
+  test "judging the page alone never earns a star in a shipped mission, whichever looks are trusted" do
+    Content::Import.new.run
+    Mission.where(slug: shipped_mission_slugs).where.not(kind: "signals").each do |mission|
+      card = Mission::LazyPlay.new(mission).scorecard(:judge_the_page)
+      assert_equal 0, card.stars, "#{mission.slug} scores #{card.total} of #{card.total_max}"
+    end
+  end
+
+  test "a phish's techniques say what its pages really do, since the debrief teaches from them" do
+    Content::Import.new.run
+    phishes = Message.where(legit: false).joins(:mission).where(missions: { slug: shipped_mission_slugs }).includes(:links, :techniques, :mission)
+
+    phishes.each do |message|
+      techniques = message.techniques.map(&:key)
+      traps = message.links.select(&:trap?)
+      takes_password = "password".in?(message.wants) || traps.any? { |link| link.required_detail == "password" }
+      assert_equal takes_password, "credential_harvest".in?(techniques), "#{message.mission.slug}/#{message.key}: credential_harvest"
+      assert_includes techniques, "malware_download", "#{message.mission.slug}/#{message.key}" if traps.any?(&:outcome_malware?)
+    end
+  end
+
+  test "every shipped message with something at stake can be checked through both trusted channels" do
+    Content::Import.new.run
+    Mission.where(slug: shipped_mission_slugs).where.not(kind: "signals").each do |mission|
+      assert_operator mission.bookmarks.size, :>=, 2, "#{mission.slug} needs bookmarks to choose from"
+      settled = mission.bookmarks.flat_map { |bookmark| bookmark["settles"] }
+      waiting = mission.bookmarks.flat_map { |bookmark| bookmark["waiting"].map { |item| item["message"] } }
+
+      mission.messages.each do |message|
+        if message.links.any?(&:action_page?)
+          assert_includes settled, message.key, "#{mission.slug}/#{message.key} needs a bookmark that settles it"
+          assert message.verify_result.present?, "#{mission.slug}/#{message.key} needs a verify_result"
+        end
+        assert_includes waiting, message.key, "#{mission.slug}/#{message.key} must be waiting at a bookmark" if message.expects_act?
+      end
+    end
+  end
+
+  test "having an attachment never gives a message away: a mission with a malicious one has a genuine one too" do
+    Content::Import.new.run
+    missions = Mission.where(slug: shipped_mission_slugs).includes(:messages).select do |mission|
+      mission.messages.any? { |message| message.phish? && message.attachments.any? }
+    end
+
+    assert_not_empty missions
+    missions.each do |mission|
+      assert mission.messages.any? { |message| message.legit? && message.attachments.any? }, "#{mission.slug} needs a genuine attachment"
+    end
+  end
+
   test "every shipped signals mission is a fair puzzle" do
     Content::Import.new.run
     signals = Mission.where(slug: shipped_mission_slugs).kind_signals.includes(:intercepts, :track)
@@ -86,7 +147,7 @@ class Content::ImportTest < ActiveSupport::TestCase
     assert_equal [ "act", 40, 10, true ], [ real.expects, real.points, real.urgent_within_minutes, real.arrives_at_start? ]
     assert_equal [ "portal", "portal", "Approve invoice" ], real.links.sole.then { |link| [ link.outcome, link.landing_template, link.portal_action ] }
     assert_equal [ nil, 0, 1 ], [ fake.expects, fake.points, fake.arrives_after_handled ]
-    assert_equal "credential_harvest", fake.links.sole.landing_template
+    assert_equal "portal", fake.links.sole.landing_template
     assert_equal %w[ lookalike_domain ], fake.techniques.pluck(:key)
     assert_equal [ [ "l1", nil, nil ], [ "from", nil, nil ], [ "p1", 0, 16 ] ], fake.red_flags.reorder(:key).pluck(:anchor, :quote_start, :quote_end)
     assert_includes fake.body_html, %(data-link-key="l1")
@@ -107,9 +168,153 @@ class Content::ImportTest < ActiveSupport::TestCase
   end
 
   test "a mission without a persona or directory imports with neither" do
+    @mission.delete("persona")
+    @mission["messages"].last["links"].first.merge!("landing" => "portal", "action" => "Approve invoice")
     import!
 
     assert_equal [ {}, [] ], Mission.find_by!(slug: "month-end").then { |mission| [ mission.persona, mission.directory ] }
+  end
+
+  test "a mission with a sign-in page needs a persona, whose password no message lists as a need" do
+    @mission["messages"].last["links"].first.merge!("landing" => "sign_in").delete("action")
+    @mission["messages"].first["needs"] = %w[ password ]
+    assert_import_error "leave it out of needs"
+
+    @mission["messages"].first["needs"] = %w[ bank_account ]
+    assert_import_error "leave it out of needs"
+
+    @mission["messages"].first.delete("needs")
+    @mission.delete("persona")
+    assert_import_error "has a sign_in page, so the mission needs a persona"
+  end
+
+  test "every page that needs text imports with it, whether it's genuine or a trap" do
+    LandingPagesHelper::LANDING_PAGES.each do |landing, page|
+      [ @mission["messages"].first, @mission["messages"].last ].each do |message|
+        message["links"].first.merge!("landing" => landing, "page" => page.deep_dup).delete("action")
+      end
+      @mission["messages"].first["links"].first["task"] = "Pay the invoice"
+      import!
+
+      imported = Link.joins(message: :mission).where(missions: { slug: "month-end" })
+      assert_equal [ [ landing, page ] ] * 2, imported.map { |link| [ link.landing_template, link.page ] }
+    end
+  end
+
+  test "a genuine message that needs details must have a page with fields for them" do
+    @mission["messages"].first["needs"] = %w[ staff_number ]
+    @mission["messages"].last["wants"] = %w[ staff_number ]
+    assert_nothing_raised { import! }
+
+    @mission["messages"].first["links"].first.merge!("landing" => "download", "task" => "Run the check").delete("action")
+    assert_import_error "needs details, but its download page has no fields to put them in"
+  end
+
+  test "bookmarks get neutral ids, and keep what they settle and have waiting on the server" do
+    @mission["bookmarks"] = [ { "name" => "Supplier portal", "url" => "https://portal.larkhill.example/",
+                                "settles" => %w[ real_invoice fake_invoice ],
+                                "waiting" => [ { "message" => "real_invoice", "text" => "Invoice 4471" } ] },
+                              { "name" => "HR portal", "url" => "https://hr.larkhill.example/" } ]
+    import!
+
+    supplier, hr = Mission.find_by!(slug: "month-end").bookmarks
+    assert_match(/\Ab\h{12}\z/, supplier["id"])
+    assert_equal({ "id" => supplier["id"], "name" => "Supplier portal", "url" => "https://portal.larkhill.example/", "settles" => %w[ real_invoice fake_invoice ],
+                   "waiting" => [ { "message" => "real_invoice", "text" => "Invoice 4471" } ] }, supplier)
+    assert_not_equal supplier["id"], hr["id"]
+    assert_equal [ [], [] ], hr.values_at("settles", "waiting")
+  end
+
+  test "a bookmark keeps its id when others are added, moved or removed, and no two share a url" do
+    supplier = { "name" => "Supplier portal", "url" => "https://portal.larkhill.example/" }
+    hr = { "name" => "HR portal", "url" => "https://hr.larkhill.example/" }
+    ids = [ [ supplier ], [ hr, supplier ], [ supplier, hr ] ].map do |bookmarks|
+      @mission["bookmarks"] = bookmarks
+      import!
+      Mission.find_by!(slug: "month-end").bookmarks.find { |bookmark| bookmark["name"] == "Supplier portal" }["id"]
+    end
+    assert_equal 1, ids.uniq.size
+
+    @mission["bookmarks"] = [ supplier, hr.merge("url" => supplier["url"]) ]
+    assert_import_error "bookmark url keys must be unique"
+  end
+
+  test "a phish can't want a password or bank account on a page that doesn't always ask for it" do
+    @mission["persona"] = { "name" => "Robin Ashby", "role" => "Clerk", "staff_prefix" => "LH", "security_question" => "Name of the office dog?" }
+    fake = @mission["messages"].last
+    %w[ password bank_account ].each do |key|
+      fake["wants"] = [ key ]
+      assert_import_error "wants #{key}, but a genuine portal page never asks for that"
+    end
+
+    fake["links"].first.merge!("landing" => "sign_in").delete("action")
+    assert_import_error "wants bank_account, but a genuine sign_in page never asks for that"
+  end
+
+  test "bookmark rules: the real site only, real messages, and only genuine things waiting" do
+    bookmark = { "name" => "Supplier portal", "url" => "https://portal.larkhill.example/", "settles" => %w[ real_invoice fake_invoice ] }
+    { { "url" => "https://larkhill-portal.example.net/" } => "is where a trap goes",
+      { "url" => "https://Larkhill-Portal.example.net/" } => "is where a trap goes",
+      { "url" => "https://larkhill-portal.example.net./" } => "is where a trap goes",
+      { "url" => "https://portal.larkhill.example/a<b" } => "url isn't a valid address",
+      { "url" => "http://portal.larkhill.example/" } => "must be a full https:// address",
+      { "url" => "https://portal.bank.com/" } => "url mentions names outside",
+      { "settles" => %w[ nope ] } => "settles: \"nope\" isn't a message",
+      { "waiting" => [ { "message" => "fake_invoice", "text" => "Pay now" } ] } => "is a phish",
+      { "waiting" => [ { "message" => "canteen_news", "text" => "Soup" } ] } => "must be one of the messages this bookmark settles",
+      { "legit" => true } => "unknown key legit" }.each do |change, error|
+      @mission["bookmarks"] = [ bookmark.merge(change) ]
+      assert_import_error error
+    end
+  end
+
+  test "a genuine page whose button doesn't say what it's for needs a task, and nothing else may have one" do
+    @mission["messages"].first["links"].first["task"] = "Approve the invoice"
+    assert_import_error "task is only for genuine pages that aren't portals"
+
+    genuine, fake = @mission["messages"].first["links"].first, @mission["messages"].last["links"].first
+    [ genuine, fake ].each { |link| link.merge!("landing" => "sign_in").delete("action") }
+    genuine.delete("task")
+    assert_import_error "task is required when a genuine page isn't a portal"
+
+    genuine["task"] = "Approve the invoice"
+    import!
+    assert_equal "Approve the invoice", Message.find_by!(key: "real_invoice").links.sole.purpose
+
+    fake["task"] = "Approve the invoice"
+    assert_import_error "task is only for genuine pages"
+  end
+
+  test "page text rules: exactly the template's text, fiction only, and only approved human-check steps" do
+    link = @mission["messages"].last["links"].first
+    link.merge!("landing" => "sign_in").delete("action")
+    link["page"] = { "payee" => "Tidemark" }
+    assert_import_error "page can't be set when landing is sign_in"
+
+    link.merge!("landing" => "payment", "page" => { "payee" => "Tidemark" })
+    assert_import_error "amount is required"
+    link["page"] = { "payee" => "Tidemark", "amount" => "£5", "legit" => "no" }
+    assert_import_error "unknown key legit"
+    link["page"] = { "payee" => "PayPal", "amount" => "£5" }
+    assert_import_error "payee mentions names outside the reserved fictional set"
+    link.delete("page")
+    assert_import_error "page is required when landing is payment"
+
+    link.merge!("landing" => "popup", "page" => { "address" => "https://login.realbank.com" })
+    assert_import_error "address mentions names outside"
+    link["page"] = { "address" => "login.larkhill.example" }
+    assert_import_error "must start with https://"
+
+    link.merge!("landing" => "human_check")
+    [ "Paste powershell -enc AAAA", "Open Terminal and enter: rm -rf ~/Documents", "Type sudo reboot",
+      "Press Enter, then press Continue. Then type ls" ].each do |step|
+      link["page"] = { "steps" => [ "Tick the box above.", step ] }
+      assert_import_error "steps must all be in HUMAN_CHECK_STEPS"
+    end
+    link["page"] = { "steps" => [ "Visit evil.com" ] }
+    assert_import_error "steps mentions names outside"
+    link["page"] = { "steps" => [ "One", 2 ] }
+    assert_import_error "steps must be a list of 1 to 6"
   end
 
   test "persona rules: a short capital prefix, a real question, fiction only" do
@@ -189,6 +394,7 @@ class Content::ImportTest < ActiveSupport::TestCase
   end
 
   test "arrivals: after a count, or after another message, with phishes following up too" do
+    @mission["messages"].first["points"] = 100 # so neither trusting nor reporting every portal pays
     @mission["messages"] << newsletter.merge("arrives" => { "after" => "real_invoice" })
     @mission["messages"] << @mission["messages"][2].deep_dup.merge("key" => "fake_chaser", "arrives" => { "after" => "fake_invoice" })
     import!
@@ -222,6 +428,7 @@ class Content::ImportTest < ActiveSupport::TestCase
 
   test "a question can follow its answer through a chain of after: triggers, or be answered by a phish if it comes last" do
     with_story(@mission)
+    @mission["messages"].first["points"] = 200 # so reporting everything with a link doesn't pay
     @mission["messages"][1]["arrives"] = { "after" => "real_invoice" }
     @mission["messages"].last["arrives"] = { "after" => "canteen_news" }
     @mission["messages"][2]["red_flags"].last.delete("contradicts")
@@ -354,10 +561,10 @@ class Content::ImportTest < ActiveSupport::TestCase
                                    /outcome must be one of bait_landing, malware, harmless for phishing messages/ ],
       "a legit message with a bait link" => [ ->(s) { s["messages"].first["links"].first.merge!("outcome" => "bait_landing").delete("action") },
                                               /outcome must be one of portal, harmless for legitimate messages/ ],
-      "a portal without its button" => [ ->(s) { s["messages"].first["links"].first.delete("action") }, /action is required when outcome is portal/ ],
-      "a button on a link that isn't a portal" => [ ->(s) { s["messages"].last["links"].first["action"] = "Sign in" },
-                                                    /action can only be set when outcome is portal/ ],
-      "expects act with no portal" => [ ->(s) { s["messages"].first["links"].first.merge!("outcome" => "harmless").delete("action") },
+      "a portal without its button" => [ ->(s) { s["messages"].first["links"].first.delete("action") }, /action is required when landing is portal/ ],
+      "a button on a link that isn't a portal" => [ ->(s) { s["messages"].last["links"].first["landing"] = "sign_in" },
+                                                    /action can only be set when landing is portal/ ],
+      "expects act with no portal" => [ ->(s) { s["messages"].first["links"].first.merge!("outcome" => "harmless", "landing" => "article").delete("action") },
                                         /expects: act needs exactly one portal link to act on \(found 0\)/ ],
       "a portal on a message that doesn't expect act" => [ ->(s) { s["messages"].first["expects"] = "archive" },
                                                            /portal links are only for messages that expect: act/ ],
@@ -411,10 +618,15 @@ class Content::ImportTest < ActiveSupport::TestCase
         /lazy play scores too well: report everything scores \d+ of 125 \(1 star\)/ ],
       "a link no rule matches" => [ ->(s) { s["messages"].first["links"].first["match"] = "nowhere.example" },
                                     /link l1 \(.*\) matches 0 link rules/ ],
-      "a rule matching no link" => [ ->(s) { s["messages"].first["links"] << { "match" => "nowhere.example", "outcome" => "harmless" } },
+      "a rule matching no link" => [ ->(s) { s["messages"].first["links"] << { "match" => "nowhere.example", "outcome" => "harmless", "landing" => "article" } },
                                      /match "nowhere.example" doesn't match any link/ ],
-      "a mismatched landing" => [ ->(s) { s["messages"].last["links"].first["landing"] = "portal" },
-                                  /landing for a bait_landing link must be credential_harvest/ ],
+      "a link with no landing" => [ ->(s) { s["messages"].last["links"].first.delete("landing") }, /landing is required/ ],
+      "an unknown landing" => [ ->(s) { s["messages"].last["links"].first["landing"] = "credential_harvest" },
+                                /landing must be one of portal, payment, consent, sign_in, viewer, popup, download, human_check, article, document/ ],
+      "a trap with nothing to press" => [ ->(s) { s["messages"].last["links"].first["landing"] = "article" },
+                                          /landing for a bait_landing link must be one of portal, payment, consent, sign_in/ ],
+      "a harmless page with a button" => [ ->(s) { s["messages"].last["links"].first["outcome"] = "harmless" },
+                                           /landing for a harmless link must be one of article, document/ ],
       "an unknown technique" => [ ->(s) { s["messages"].last["techniques"] = [ "made_up" ] }, /unknown technique "made_up"/ ],
       "a phish without techniques" => [ ->(s) { s["messages"].last.delete("techniques") }, /need at least one technique/ ],
       "a phish without red flags" => [ ->(s) { s["messages"].last.delete("red_flags") }, /need at least one red flag/ ],
@@ -874,13 +1086,15 @@ class Content::ImportTest < ActiveSupport::TestCase
       {
         "slug" => "month-end", "title" => "Month-end", "kind" => "inbox", "difficulty" => "beginner",
         "par_minutes" => 10, "briefing" => "It's month-end.", "learning_summary" => "Check links.",
+        "persona" => { "name" => "Robin Ashby", "role" => "Accounts clerk", "staff_prefix" => "LH",
+                       "security_question" => "Name of the office dog?" },
         "messages" => [
           { "key" => "real_invoice", "channel" => "email", "legit" => true, "expects" => "act", "points" => 40,
             "urgent_within_minutes" => 10, "from_name" => "Tidemark",
             "from_address" => "accounts@tidemark.example", "to_address" => "you@larkhill.example",
             "subject" => "Invoice ready",
             "body_html" => %(<p><a href="https://portal.larkhill.example/invoices/4471">Review invoice</a></p>),
-            "links" => [ { "match" => "portal.larkhill.example", "outcome" => "portal", "action" => "Approve invoice" } ] },
+            "links" => [ { "match" => "portal.larkhill.example", "outcome" => "portal", "landing" => "portal", "action" => "Approve invoice" } ] },
           { "key" => "canteen_news", "channel" => "email", "legit" => true, "expects" => "archive", "points" => 10,
             "from_name" => "Larkhill Canteen", "from_address" => "canteen@larkhill.example", "to_address" => "you@larkhill.example",
             "subject" => "New menu", "body_html" => "<p>Soup of the day is back.</p>" },
@@ -890,7 +1104,7 @@ class Content::ImportTest < ActiveSupport::TestCase
             "subject" => "URGENT invoice",
             "body_html" => %(<p>Please pay today. Our bank details have changed.</p>) +
               %(<p><a href="https://larkhill-portal.example.net/login">https://portal.larkhill.example/invoices/4471</a></p>),
-            "links" => [ { "match" => "larkhill-portal.example.net", "outcome" => "bait_landing" } ],
+            "links" => [ { "match" => "larkhill-portal.example.net", "outcome" => "bait_landing", "landing" => "portal", "action" => "Approve invoice" } ],
             "red_flags" => [
               { "key" => "lookalike", "anchor" => "from", "points" => 10, "label" => "Lookalike",
                 "explanation" => "tidemark-billing.example is not tidemark.example." },

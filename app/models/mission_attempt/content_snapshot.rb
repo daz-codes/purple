@@ -5,8 +5,12 @@
 # been removed are dropped, and columns added since take their defaults, so old copies keep loading. A
 # migration that renames a column or changes what one means must also rewrite result_content.
 class MissionAttempt::ContentSnapshot
+  #
+  # It also says how the attempt was scored, so a later change to the rules can't change an old result.
+  # fair_checks: the speed bonus tapers by the second, and time spent on checks never makes the player
+  # late. Copies taken before then don't say so, and keep the old rules.
   def self.capture(mission)
-    mission.as_json(include: {
+    { "fair_checks" => true }.merge mission.as_json(include: {
       track: {}, hints: {}, messages: { include: { links: {}, red_flags: {}, techniques: {} } },
       # The file itself isn't needed to judge or explain the attempt, and isn't JSON.
       intercepts: { except: :file_data }
@@ -15,6 +19,10 @@ class MissionAttempt::ContentSnapshot
 
   def initialize(attributes)
     @attributes = attributes
+  end
+
+  def fair_checks?
+    @attributes.fetch("fair_checks", false)
   end
 
   def mission

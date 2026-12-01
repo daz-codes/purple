@@ -34,6 +34,13 @@
     <% if (answer = debrief_answer_source(result)) %>
       <p class="text-sm text-purple-team" data-testid="debrief-answer-source"><%= answer %></p>
     <% end %>
+    <% if (checks = debrief_checks(result)).any? %>
+      <div class="space-y-1 text-sm" data-testid="debrief-checks">
+        <% checks.each do |sentence| %>
+          <p>🔎 <%= sentence %></p>
+        <% end %>
+      </div>
+    <% end %>
     <% if (verification = debrief_verification(result)) %>
       <p class="text-sm text-ink-muted"><%= verification %></p>
     <% end %>

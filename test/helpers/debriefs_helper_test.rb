@@ -32,6 +32,38 @@ class DebriefsHelperTest < ActionView::TestCase
     assert_includes debrief_lessons(result).join, "A padlock only means the connection is encrypted"
   end
 
+  test "pressing the button on a fake portal names the button, and never mentions a password" do
+    links(:fake_invoice_link).update!(landing_template: "portal", portal_action: "Approve invoice")
+    link = { "link" => "l1" }
+    result = result("fake_invoice", archive("newsletter"), action("click_link", "fake_invoice", result: link),
+      action("submit_credentials", "fake_invoice", result: link))
+
+    assert_includes debrief_story(result).join, "You pressed “Approve invoice” on the fake page at larkhill-portal.example.net"
+    assert_not_includes debrief_story(result).join, "password"
+    assert_includes debrief_lessons(result).join, "A page that looks right proves nothing"
+  end
+
+  test "every trap says what went wrong on it, what coming close looked like, and what to do next time" do
+    link = { "link" => "l1" }
+    { "payment" => [ "You made a payment", /check the payee and amount/ ], "consent" => [ "You gave Larkhill Calendar access", /ask IT/ ],
+      "human_check" => [ "You followed the steps", /never asks you to run or paste a command/ ],
+      "popup" => [ "that was only a drawing", /Only trust the browser's own address bar/ ],
+      "viewer" => [ "to see “Budget.xlsx”", /find the document/ ] }.each do |template, (story, lesson)|
+      fake = links(:fake_invoice_link)
+      fake.update!(outcome: template == "human_check" ? "malware" : "bait_landing", **landing(template))
+      opened = action("click_link", "fake_invoice", result: link)
+      pressed = action(template.in?(Link::RUN_TEMPLATES) ? "run_download" : "submit_credentials", "fake_invoice", result: link)
+      @mission.reload
+
+      caught = result("fake_invoice", archive("newsletter"), opened, pressed)
+      assert_includes debrief_story(caught).join, story, template
+      assert_match lesson, debrief_lessons(caught).join, template
+
+      close_call = result("fake_invoice", archive("newsletter"), opened)
+      assert_includes debrief_story(close_call).join, "closed it without pressing anything", template
+    end
+  end
+
   test "an archived phish says it should have been reported" do
     assert_includes story("fake_invoice", archive("newsletter"), archive("fake_invoice")).join, "You archived it without reporting it."
   end
@@ -45,11 +77,35 @@ class DebriefsHelperTest < ActionView::TestCase
     assert_includes story("real_invoice", action("report_message", "real_invoice")).join, "but you reported it. False alarms"
   end
 
+  test "a genuine page whose button doesn't say what it's for is described by its task" do
+    links(:real_invoice_link).update!(task: "Approve invoice #4471", **landing("sign_in"))
+    @mission.reload
+
+    assert_includes story("real_invoice", action("use_portal", "real_invoice")).join,
+      "needed you to “Approve invoice #4471” through its link"
+  end
+
+  test "checks say what each channel was worth, and credit checking a high-stakes message first" do
+    called = result("real_invoice", action("call_back", "real_invoice"), action("use_portal", "real_invoice"))
+    assert_equal 1, debrief_checks(called).size
+    assert_includes debrief_checks(called).first, "it told you nothing"
+
+    opened = result("real_invoice", action("open_bookmark", "real_invoice", result: { "bookmark" => "b1" }), action("use_portal", "real_invoice"))
+    assert_includes debrief_checks(opened).join, "You went to the Supplier portal yourself"
+    assert_includes debrief_checks(opened).join, "You checked through a trusted channel before acting"
+
+    irrelevant = result("real_invoice", action("open_bookmark", "real_invoice", result: { "bookmark" => "b2" }), action("use_portal", "real_invoice"))
+    assert_empty debrief_checks(irrelevant)
+  end
+
   test "an urgent message done late says how long it took" do
     result = result("real_invoice", action("use_portal", "real_invoice", at: 13 * 60 + 5))
 
     assert_equal [ "Genuine: dealt with, but late", :warn ], debrief_verdict(result)
     assert_includes debrief_story(result).join, "within 10 minutes of arriving, and you took 13 min 05 s, so it earns half"
+
+    checked = story("real_invoice", action("verify_sender", "real_invoice", at: 5, penalty: 30), action("use_portal", "real_invoice", at: 13 * 60 + 35))
+    assert_includes checked.join, "you took 13 min 05 s", "time spent on checks isn't counted"
   end
 
   test "a message still to come says so" do
@@ -93,7 +149,7 @@ class DebriefsHelperTest < ActionView::TestCase
   test "the timeline describes each move with its time, and marks the ones that mattered" do
     card = scorecard
     assert_equal [ 65, "Reported “URGENT invoice”", :good ], debrief_timeline_entry(action("report_message", "fake_invoice", at: 65), card)
-    assert_equal [ 70, "Called the sender of “Invoice ready” back (+30 s)", :neutral ],
+    assert_equal [ 70, "Checked “Invoice ready” using contact details you already had (+30 s)", :good ],
       debrief_timeline_entry(action("verify_sender", "real_invoice", at: 70, penalty: 30), card)
     assert_equal [ 5, "Archived “Invoice ready”", :warn ], debrief_timeline_entry(archive("real_invoice", at: 5), card)
     assert_equal "1:05", debrief_clock(65)

@@ -1,6 +1,43 @@
 require "test_helper"
 
 class Mission::LazyPlayTest < ActiveSupport::TestCase
+  # A fair mission: the fake invoice's page looks just like the real one's.
+  setup do
+    links(:fake_invoice_link).update!(landing("portal"))
+  end
+
+  test "judging by the page pays when genuine pages and traps look different, whichever way round" do
+    [ %w[ portal sign_in ], %w[ sign_in portal ] ].each do |genuine, trap|
+      links(:real_invoice_link).update!(landing(genuine))
+      links(:fake_invoice_link).update!(landing(trap))
+      lazy = Mission::LazyPlay.new(missions(:month_end).reload)
+
+      assert_operator lazy.scorecard(:judge_the_page).stars, :>=, 1
+      assert_includes lazy.exploits.keys, :judge_the_page
+    end
+  end
+
+  test "judging by the page includes judging only the links, and never opening attachments" do
+    attach = ->(key, outcome) do
+      messages(key).update!(attachments: [ { "id" => "a1", "name" => "Notes.pdf", "type" => "application/pdf", "size" => "1 KB", "outcome" => outcome } ])
+    end
+    %i[ real_invoice newsletter supplier_thanks ].each { |key| attach.(key, "harmless") }
+    attach.(:fake_invoice, "malware")
+    links(:fake_invoice_link).destroy!
+    card = Mission::LazyPlay.new(missions(:month_end).reload).scorecard(:judge_the_page)
+
+    # Opening attachments runs the malware, and not trusting them reports every genuine message.
+    assert_equal 3, card.messages.count { |result| result.outcome == :done }
+    assert card.messages.none?(&:compromised?)
+  end
+
+  test "sharing whatever's asked includes the password a sign-in page always asks for" do
+    links(:fake_invoice_link).update!(landing("sign_in"))
+    card = Mission::LazyPlay.new(missions(:month_end)).scorecard(:share_whatever_asked)
+
+    assert_equal [ "password" ], card.leaked_details.map { |share| share["detail"] }
+  end
+
   test "no lazy strategy reaches a star, or beats careful play, on either fixture mission" do
     [ missions(:month_end), missions(:site_visit) ].each do |mission|
       lazy = Mission::LazyPlay.new(mission)

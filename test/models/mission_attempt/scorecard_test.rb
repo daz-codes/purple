@@ -100,13 +100,93 @@ class MissionAttempt::ScorecardTest < ActiveSupport::TestCase
     assert_equal 0, card.message_result_for("real_invoice").flag_points
   end
 
-  test "clearing the inbox earns 20 for each full 5 minutes under par, in timed mode only" do
-    assert_equal 40, scorecard(*careful_play, elapsed: 0, cleared: true).speed_bonus
-    assert_equal 20, scorecard(*careful_play, elapsed: 299, cleared: true).speed_bonus
-    assert_equal 20, scorecard(*careful_play, elapsed: 300, cleared: true).speed_bonus
-    assert_equal 0, scorecard(*careful_play, elapsed: 301, cleared: true).speed_bonus
+  test "time spent on checks never makes the player late, whichever message they checked, but other time still does" do
+    limit = 10 * 60
+    checks = [ action("verify_sender", "real_invoice", at: 100, penalty: 30), action("call_back", "newsletter", at: 200, penalty: 30) ]
+    on_time = [ *checks, action("use_portal", "real_invoice", at: limit + 60) ]
+    late = [ *checks, action("use_portal", "real_invoice", at: limit + 61) ]
+
+    assert_equal [ :done, 40 ], judged(scorecard(*on_time), "real_invoice")
+    assert_equal [ :done_late, 20 ], judged(scorecard(*late), "real_invoice")
+    assert_equal limit + 1, scorecard(*late).message_result_for("real_invoice").seconds_taken
+
+    # Checks made after the job was done can't make up for being late.
+    after = [ action("use_portal", "real_invoice", at: limit + 1), action("verify_sender", "newsletter", at: limit + 1, penalty: 30) ]
+    assert_equal :done_late, judged(scorecard(*after), "real_invoice").first
+  end
+
+  test "checks made before an urgent message arrives don't give extra time on it" do
+    messages(:real_invoice).update!(arrives_after_handled: 1)
+    before = action("verify_sender", "newsletter", at: 0, penalty: 30)
+    arrival = action("archive_message", "newsletter", at: 30)
+    done = ->(at) { scorecard(before, arrival, action("use_portal", "real_invoice", at:)).message_result_for("real_invoice") }
+
+    assert_not done.(30 + 600).late?
+    assert done.(30 + 601).late?
+  end
+
+  test "attempts finished before fair checks count their time towards being late, as they did then" do
+    actions = [ action("verify_sender", "real_invoice", at: 100, penalty: 30), action("use_portal", "real_invoice", at: 10 * 60 + 30) ]
+    old = MissionAttempt::Scorecard.new(mission: @mission, actions:, fair_checks: false)
+
+    assert_equal [ :done_late, 20 ], judged(old, "real_invoice")
+    assert_equal [ :done, 40 ], judged(scorecard(*actions), "real_invoice")
+  end
+
+  test "clearing the inbox earns 20 for every 5 minutes under par, tapering by the second, in timed mode only" do
+    bonuses = [ 0, 299, 300, 301, 330, 600, 601 ].map { |elapsed| scorecard(*careful_play, elapsed:, cleared: true).speed_bonus }
+    assert_equal [ 40, 20, 20, 20, 18, 0, 0 ], bonuses
     assert_equal 0, scorecard(*careful_play, elapsed: 0, cleared: false).speed_bonus, "standing down isn't fast"
     assert_equal 0, scorecard(*careful_play, elapsed: 0, cleared: true, relaxed: true).speed_bonus
+  end
+
+  test "one check costs at most 2 points of speed bonus, wherever it falls" do
+    (0..570).each do |elapsed|
+      before, after = [ elapsed, elapsed + 30 ].map { |seconds| scorecard(*careful_play, elapsed: seconds, cleared: true).speed_bonus }
+      assert_operator before - after, :<=, 2, "at #{elapsed} s"
+    end
+  end
+
+  test "attempts finished before the bonus tapered keep their old steps" do
+    old = ->(elapsed) { MissionAttempt::Scorecard.new(mission: @mission, actions: careful_play, elapsed_seconds: elapsed, cleared: true, fair_checks: false) }
+
+    assert_equal [ 40, 20, 20, 0 ], [ 0, 299, 300, 301 ].map { |elapsed| old.(elapsed).speed_bonus }
+    assert_equal 40, old.(0).speed_bonus_max
+  end
+
+  test "checking through a trusted channel before acting counts, on a genuine message or a phish" do
+    settles = { "bookmark" => "b1" }
+    { real_invoice: "use_portal", fake_invoice: "report_message" }.each do |key, act|
+      { [ action("verify_sender", key.to_s) ] => true,
+        [ action("open_bookmark", key.to_s, result: settles) ] => true,
+        [ action("open_bookmark", key.to_s, result: { "bookmark" => "b2" }) ] => false,
+        [ action("call_back", key.to_s) ] => false, [] => false }.each do |checks, counts|
+        before = scorecard(archive("newsletter"), *checks, action(act, key.to_s)).message_result_for(key.to_s)
+        after = scorecard(archive("newsletter"), action(act, key.to_s), *checks).message_result_for(key.to_s)
+
+        assert before.high_stakes?
+        assert_equal counts, before.checked_before_acting?, "#{key}: #{checks.map(&:kind)}"
+        assert_not after.checked_before_acting?, "#{key}: too late"
+        assert_equal scorecard(archive("newsletter"), action(act, key.to_s)).message_result_for(key.to_s).points, before.points
+      end
+    end
+    assert_not scorecard.message_result_for("newsletter").high_stakes?
+  end
+
+  test "checking and then doing nothing isn't checking before acting" do
+    result = scorecard(archive("newsletter"), action("verify_sender", "fake_invoice")).message_result_for("fake_invoice")
+
+    assert result.verified?
+    assert_not result.checked_before_acting?
+  end
+
+  test "a message with only an attachment is high stakes, whether the file is safe or not" do
+    %w[ harmless malware ].each do |outcome|
+      messages(:newsletter).update!(attachments: [ { "id" => "a1", "name" => "Notes.pdf", "type" => "application/pdf", "size" => "1 KB", "outcome" => outcome } ])
+      @mission.reload
+
+      assert scorecard.message_result_for("newsletter").high_stakes?, outcome
+    end
   end
 
   test "stars ignore the speed bonus, and the score is shown out of the best possible including it" do

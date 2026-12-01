@@ -28,6 +28,12 @@ class Mission < ApplicationRecord
     slug
   end
 
+  # The real sites the player can go to themselves, each with a neutral id, name and url. SECRET: which
+  # messages one can settle, and the message each thing waiting there is about, stay on the server.
+  def bookmark(id)
+    bookmarks.find { |bookmark| bookmark["id"] == id } if id
+  end
+
   # Every private detail in play: the persona card's, then those learned from messages (Mission::Detail).
   def details
     Mission::Detail::CARD + messages.flat_map(&:learned_details)

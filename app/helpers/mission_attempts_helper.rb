@@ -40,15 +40,9 @@ module MissionAttemptsHelper
     initial.match?(/[[:alpha:]]/) ? initial.upcase : "#"
   end
 
-  # The page each landing shows in the in-game browser. Partial names are neutral ("sign_in", not
-  # "credential_harvest") because they can surface in error pages and logs.
-  LANDING_PARTIALS = {
-    "portal" => "mission_attempts/landings/portal",
-    "credential_harvest" => "mission_attempts/landings/sign_in",
-    "malware_download" => "mission_attempts/landings/download",
-    "file_preview" => "mission_attempts/landings/document",
-    "harmless" => "mission_attempts/landings/article"
-  }.freeze
+  # The page each landing shows in the in-game browser. Landings and partials are named for what the
+  # page looks like, never what it does, because names can surface in error pages and logs.
+  LANDING_PARTIALS = (Link::LANDING_TEMPLATES + %w[ bookmark ]).index_with { |landing| "mission_attempts/landings/#{landing}" }.freeze
 
   # A submitted sign-in or portal page shows the same plain confirmation either way.
   def landing_partial(tab)

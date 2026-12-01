@@ -23,6 +23,14 @@ directory:
   - { name: "Priya Shah", team: "Finance, your team lead", contact: "Ext 4210" }
   - { name: "Expenses team", team: "Finance operations", contact: "Ext 4230, or the expenses portal" }
   - { name: "Jamie Cole", team: "Finance", contact: "Ext 4215" }
+bookmarks:
+  - name: "Expenses portal"
+    url: "https://expenses.larkhill.example/"
+    settles: [claim_reminder, claim_rejected, rejected_chaser]
+    waiting:
+      - { message: claim_reminder, text: "Draft claim: training trip, £86.40" }
+  - name: "HR portal"
+    url: "https://hr.larkhill.example/"
 
 messages:
   - key: claim_reminder
@@ -38,10 +46,10 @@ messages:
     subject: "Expense claims close at 4pm today"
     body_html: |
       <p>A reminder that this month's expense claims close at 4pm today.</p>
-      <p>Your claim for the training trip (£86.40) is saved as a draft. Submit it with your staff number on the expenses portal.</p>
+      <p>Your claim for the training trip (£86.40) is saved as a draft. Sign in to the expenses portal with your staff number to submit it.</p>
       <p><a href="https://expenses.larkhill.example/claims/draft/5521">Open my draft claim</a></p>
     links:
-      - { match: "expenses.larkhill.example", outcome: portal, action: "Submit my claim for £86.40" }
+      - { match: "expenses.larkhill.example", outcome: portal, landing: sign_in, task: "Submit my claim for £86.40" }
     verify_result: "The expenses team confirms claims close at 4pm and your draft is waiting."
 
   - key: claim_rejected
@@ -59,7 +67,7 @@ messages:
       <p>Re-enter your staff number and bank details today or the claim will be cancelled.</p>
       <p><a href="https://larkhill-claims.example.net/verify">https://expenses.larkhill.example/claims</a></p>
     links:
-      - { match: "larkhill-claims.example.net", outcome: bait_landing }
+      - { match: "larkhill-claims.example.net", outcome: bait_landing, landing: sign_in }
     verify_result: "The expenses team: \"Nothing's been rejected. That's not from us.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
@@ -81,6 +89,8 @@ messages:
     from_address: "expenses@larkhill.example"
     to_address: "all-staff@larkhill.example"
     subject: "New mileage rate from next month"
+    attachments:
+      - { name: "Mileage_Rates.pdf", type: "application/pdf", size: "64 KB", outcome: harmless }
     body_html: |
       <p>From next month, the mileage rate for using your own car goes up to 48p a mile.</p>
       <p>No action needed: the portal will use the new rate automatically.</p>

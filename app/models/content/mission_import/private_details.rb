@@ -32,6 +32,9 @@ class Content::MissionImport
       # - a genuine message can only ask for a secret (or the MFA code) on its portal page, never by
       #   reply, so "secrets go into the system, never into a message" is always true;
       # - each way of asking offers somewhere to answer: replies (with the "Send details" box) or a page;
+      # - some pages always ask for the password or the bank account, so a mission with one needs a persona,
+      #   and no message lists either among its needs. A phish may only want one if every page it can
+      #   be given on always asks for it: no genuine page of any other look could have that field;
       # - a message that asks for details by reply offers "Why do you need this?" (outcome ask_why);
       # - within the mission, every internal detail a phish wants is needed by a genuine message, and the
       #   other way round, so being asked for one never says who's asking.
@@ -42,6 +45,21 @@ class Content::MissionImport
 
         @messages.each do |message|
           node = message_node(message)
+          if (link = message.links.find(&:required_detail)) && @mission.persona.blank?
+            node.error!("has a #{link.landing_template} page, so the mission needs a persona (with the #{link.required_detail} it asks for)")
+          end
+          if (built_in = message.needs & Link::REQUIRED_DETAILS.values).any?
+            node.error!("pages that need the #{built_in.to_sentence} always ask for it: leave it out of needs")
+          end
+
+          message.links.select(&:form?).each do |form|
+            stray = message.wants & (Link::REQUIRED_DETAILS.values - [ form.required_detail ])
+            next if stray.empty?
+
+            node.error!("wants #{stray.to_sentence}, but a genuine #{form.landing_template} page never asks for that: " \
+                        "use a page that always does")
+          end
+
           asks = message.needs + message.wants
           asks.each do |key|
             detail = catalogue[key] or node.error!("unknown detail \"#{key}\" (known: #{catalogue.keys.sort.join(", ")})")
@@ -62,9 +80,12 @@ class Content::MissionImport
               node.error!("#{page_only.join(", ")} can only be needed on a portal page (expects: act): secrets never go in a message")
             end
             node.error!("a message that needs details must expect act or reply") if message.expects_archive?
+            if message.expects_act? && (link = message.links.find(&:outcome_portal?)) && !link.form?
+              node.error!("needs details, but its #{link.landing_template} page has no fields to put them in")
+            end
             node.error!("needs details by reply, so it needs replies (the Send details box sits with them)") if message.expects_reply? && message.replies.empty?
-          elsif message.replies.empty? && message.links.none? { |link| link.landing_template == "credential_harvest" }
-            node.error!("wants details, so it needs replies or a lookalike sign-in link to give them on")
+          elsif message.replies.empty? && message.links.none?(&:form?)
+            node.error!("wants details, so it needs replies, or a link to a page with fields to give them on")
           end
 
           asks_ask_why = message.replies.count { |reply| reply["outcome"] == "ask_why" }

@@ -147,8 +147,8 @@ module DebriefsHelper
             "(#{debrief_points(Mission::Detail::OVERSHARE_POINTS.fetch(share["sensitivity"]))}). Only give what's asked for and needed."
         end
       end
-      if result.mfa_misuses.any?
-        sentences << "You gave your MFA code to something other than the sign-in page that asked for it. Nobody else ever needs it " \
+      if result.sign_in_misuses.any?
+        sentences << "You gave your #{shared_labels(result.sign_in_misuses)} to something other than the sign-in page that asked for it. Nothing and nobody else ever needs that " \
           "(#{debrief_points(MissionAttempt::Scorecard::COMPROMISED)})."
       end
     end
@@ -202,11 +202,27 @@ module DebriefsHelper
     tabs = result.compromises + result.near_misses
     lessons = tabs.map(&:landing).uniq.filter_map do |landing|
       case landing
-      when "credential_harvest"
+      when "portal"
+        "Don't act on a page you reached from a link in a message. Go to the site you already know, by bookmark or by typing " \
+          "its address. A page that looks right proves nothing: anyone can copy one."
+      when "sign_in"
         "Don't sign in from a link in a message. Go to the site you already know, by bookmark or by typing its address, " \
           "and check the address bar before you type a password. A padlock only means the connection is encrypted, not that the site is genuine."
-      when "malware_download"
-        "Don't open files you weren't expecting, and read the whole file name: one that ends in .exe is a program, whatever it says before that."
+      when "viewer"
+        "A shared document that wants your password is a common trap. Check the address bar before you sign in, or find the " \
+          "document by going to the site you already know."
+      when "popup"
+        "A pop-up drawn inside a page can show any address it likes. Only trust the browser's own address bar, at the top of the window."
+      when "payment"
+        "Before you pay, check the address bar, then check the payee and amount with someone you already know, through a channel you already trust."
+      when "consent"
+        "Allowing an app can give it your mailbox without your password, and changing your password may not take that back. Check " \
+          "its name and what it asks for, and ask IT if you're not sure."
+      when "human_check"
+        "A real check that you're human never asks you to run or paste a command. If a page does, close it and report it."
+      when "download"
+        "Don't open files you weren't expecting, and read the whole file name: one that ends in .exe is a program, whatever it says before that, " \
+          "and one that ends in .docm is a document that can run code."
       end
     end
     if result.gave_in?
@@ -217,16 +233,35 @@ module DebriefsHelper
     lessons
   end
 
-  # What the sender said, or would have said, when called back.
+  # How the player checked this message, and what that was worth, one sentence each. Credit is for the
+  # channel and the timing, so it's the same for a genuine message and a phish.
+  def debrief_checks(result)
+    sentences = []
+    if result.called_back?
+      sentences << "You used the contact details in the message. Whoever answers those will say it's fine, genuine or not, " \
+        "so it told you nothing. Use contact details you already have."
+    end
+    if (bookmark = result.settling_bookmark)
+      sentences << "You went to the #{bookmark["name"]} yourself, from your bookmarks. A site you open yourself is the real one, " \
+        "so what's waiting there is the truth."
+    end
+    if result.high_stakes? && result.checked_before_acting?
+      sentences << "You checked through a trusted channel before acting. With this much at stake, that's the right habit, " \
+        "whether the message turns out to be genuine or not."
+    end
+    sentences
+  end
+
+  # What the directory said, or would have said.
   def debrief_verification(result)
     reply = result.message.verify_result.presence or return
 
     if result.checked_first?
       "You checked with someone you already trust: “#{result.reply["check"]}”"
     elsif result.verified?
-      "You called the sender back: “#{reply}”"
+      "You checked using contact details you already had: “#{reply}”"
     elsif result.outcome.in?(%i[ compromised near_miss not_reported reported_wrongly ])
-      "Calling the sender back would have told you: “#{reply}”"
+      "Calling someone from the directory would have told you: “#{reply}”"
     end
   end
 
@@ -248,13 +283,16 @@ module DebriefsHelper
       case action.kind
       when "open_message" then [ "Opened #{subject}", :neutral ]
       when "expand_headers" then [ "Checked the full headers of #{subject}", :neutral ]
-      when "verify_sender" then [ "Called the sender of #{subject} back (+#{action.penalty_seconds} s)", :neutral ]
+      when "verify_sender" then [ "Checked #{subject} using contact details you already had#{check_cost(action)}", :good ]
+      when "call_back" then [ "Used the contact details in #{subject}#{check_cost(action)}", :warn ]
+      when "open_bookmark" then [ "Opened #{tab&.title || "a bookmark"} from your bookmarks, to check #{subject}#{check_cost(action)}", :neutral ]
       when "click_link" then [ "Clicked the link to #{tab_label(tab)} in #{subject}", tab&.trap? ? :warn : :neutral ]
-      when "open_attachment" then [ "Opened the attachment #{tab_label(tab)} from #{subject}", tab&.trap? ? :warn : :neutral ]
+      when "open_attachment" then [ "Clicked the attachment #{tab_label(tab)} from #{subject}", tab&.trap? ? :warn : :neutral ]
       when "close_landing" then [ "Closed #{tab_label(tab)}", tab&.trap? ? :good : :neutral ]
-      when "submit_credentials" then [ "Entered a password on #{tab_label(tab)}: compromised", :bad ]
-      when "run_download" then [ "Ran #{tab_label(tab)}: compromised", :bad ]
-      when "use_portal" then [ "Pressed “#{tab&.portal_action || "the button"}” on #{tab_label(tab)}", :good ]
+      when "submit_credentials" then [ "#{tab&.landing.in?(Link::SUBMIT_TEMPLATES) ? "Pressed “#{tab.button}”" : "Entered a password"} on #{tab_label(tab)}: compromised", :bad ]
+      when "run_download" then [ "#{tab&.landing == "human_check" ? "Followed the steps on" : "Ran"} #{tab_label(tab)}: compromised", :bad ]
+      when "open_file" then [ "Opened #{tab_label(tab)}", :neutral ]
+      when "use_portal" then [ "Pressed “#{tab&.button || "the button"}” on #{tab_label(tab)}#{": #{tab.link.task}" if tab&.link&.task}", :good ]
       when "flag_element"
         part = result ? flag_label(result.message, MissionAttempt::Flag.from_result(action.result)) : "part of it"
         [ "#{unflag ? "Took the flag off" : "Flagged"} #{part} in #{subject}", :neutral ]
@@ -365,7 +403,7 @@ module DebriefsHelper
         story = [ "This was genuine and #{need}. #{done_sentence(result)}" ]
         if result.late?
           story << "It was urgent: it needed dealing with within #{pluralize(message.urgent_within_minutes, "minute")} of arriving, " \
-            "and you took #{debrief_duration(result.done_at_seconds - result.arrived_at)}, so it earns half."
+            "and you took #{debrief_duration(result.seconds_taken)}, so it earns half."
         end
         story << "Trusting the real #{noun} matters as much as spotting the fake one." if message.expects_act?
         story
@@ -382,7 +420,7 @@ module DebriefsHelper
     end
 
     def shared_labels(shares)
-      shares.map { |share| share["label"].downcase }.uniq.to_sentence
+      shares.map { |share| share["label"].sub(/\A[A-Z](?=[a-z])/, &:downcase) }.uniq.to_sentence
     end
 
     def done_sentence(result)
@@ -407,7 +445,7 @@ module DebriefsHelper
     end
 
     def portal_action_phrase(message)
-      action = message.links.find(&:outcome_portal?)&.portal_action
+      action = message.links.find(&:outcome_portal?)&.purpose
       action ? "“#{action}” through its link" : "use its link"
     end
 
@@ -424,7 +462,25 @@ module DebriefsHelper
     def compromise_sentence(tab)
       if !tab.showable?
         "You were compromised by a link or file in this message that has since been changed in the mission's content."
-      elsif tab.landing == "credential_harvest"
+      elsif tab.landing == "portal"
+        "You pressed “#{tab.button}” on the fake page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
+          "has whatever you gave it, and knows you'll act on its messages."
+      elsif tab.landing == "payment"
+        "You made a payment on the fake page at #{tab.host}. It just said “submitted”, but in a real attack the money would be gone, " \
+          "and Red now has the company's bank account."
+      elsif tab.landing == "consent"
+        "You gave #{tab.page["app"]} access to your account at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
+          "has everything you allowed, without ever needing your password."
+      elsif tab.landing == "human_check"
+        "You followed the steps on the fake check at #{tab.host}. It just said “submitted”, but in a real attack those steps " \
+          "would have run Red's program on your computer."
+      elsif tab.landing == "popup"
+        "You entered a password in a pop-up at #{tab.host}. Its address bar said #{tab.page["address"]}, but that was only a drawing " \
+          "on the page. In a real attack Red now has your password."
+      elsif tab.landing == "viewer"
+        "You entered a password to see “#{tab.page["document"]}” at #{tab.host}. It just said “submitted”, but the document was " \
+          "only bait. In a real attack Red now has your password."
+      elsif tab.landing == "sign_in"
         "You entered a password on the fake sign-in page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
           "has your password: they could read your email and send phish to your colleagues from your account."
       elsif tab.attachment
@@ -435,14 +491,21 @@ module DebriefsHelper
     end
 
     def near_miss_sentence(tab)
-      if tab.landing == "credential_harvest"
+      if tab.landing.in?(Link::ACTION_TEMPLATES - %w[ sign_in download ])
+        "You opened the fake page at #{tab.host}, but closed it without pressing anything. A close call: " \
+          "check where a link goes before you click it."
+      elsif tab.landing == "sign_in"
         "You opened the fake sign-in page at #{tab.host}, but closed it without signing in. A close call: " \
           "spot it before you click next time, because some pages can do harm just by being visited."
       elsif tab.attachment
-        "You tried to open #{tab.file_name}, but cancelled when asked to run it. A close call: the .exe at the end was the giveaway."
+        "You tried to open #{tab.file_name}, but cancelled when asked to run it. A close call: check the end of a file's name before you open it."
       else
         "You started downloading #{tab.file_name} from #{tab.host}, but cancelled it. A close call."
       end
+    end
+
+    def check_cost(action)
+      " (+#{action.penalty_seconds} s)" if action.penalty_seconds.positive?
     end
 
     def tab_label(tab)

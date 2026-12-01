@@ -1,0 +1,20 @@
+<%# A page with a sign-in pop-up drawn on top of it, genuine or not. The pop-up's address bar is only
+    part of the page, so it can say anything: only the in-game browser's own address bar (above the
+    page) is real. Nothing here may differ between the two, apart from the text authored for the page. %>
+<%= render "mission_attempts/landings/site_header", tab: %>
+<div class="grid place-items-center bg-slate-200 px-6 py-10">
+  <section class="w-full max-w-sm overflow-hidden rounded-lg border border-slate-400 bg-white shadow-xl" aria-labelledby="pop-up-title">
+    <div class="border-b border-slate-300 bg-slate-100 px-3 py-2">
+      <h2 id="pop-up-title" class="text-sm font-semibold">Sign in to your account</h2>
+      <p class="mt-2 truncate rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs" data-testid="pop-up-address">
+        <span aria-hidden="true">🔒</span> <%= tab.page["address"] %>
+      </p>
+    </div>
+
+    <%= form_with url: mission_attempt_tab_sign_in_path(attempt), class: "space-y-4 p-6" do %>
+      <%= render "mission_attempts/landings/detail_fields", attempt:, tab: %>
+      <button type="submit" class="btn w-full bg-blue-700 text-white hover:bg-blue-600"><%= tab.button %></button>
+      <p class="text-xs text-slate-600">Use the password from your details card. Never use a real one.</p>
+    <% end %>
+  </section>
+</div>

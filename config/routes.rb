@@ -52,6 +52,10 @@ Rails.application.routes.draw do
           resource :reading, only: :create
           resource :headers, only: :create
           resource :verification, only: :create
+          resource :call_back, only: :create
+          resources :bookmarks, param: :key, only: [] do
+            resource :visit, only: :create, module: :bookmarks
+          end
           resource :report, only: :create
           resource :archive, only: :create
           resource :reply, only: :create

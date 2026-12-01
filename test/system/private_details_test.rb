@@ -46,6 +46,7 @@ class PrivateDetailsTest < ApplicationSystemTestCase
     within("#mission_inbox") { click_on "URGENT invoice" }
     within("#mission_reader") { find(".fake-link", text: "Pay now").click }
     within("dialog") do
+      select "Password: #{MissionAttempt.sole.persona.password}", from: "Password"
       select "Staff number: #{staff_number}", from: "Staff number"
       click_on "Sign in"
       assert_text "that's been submitted"
@@ -59,7 +60,7 @@ class PrivateDetailsTest < ApplicationSystemTestCase
 
     assert_selector "[data-testid=red-knows]", text: "Your staff number (#{staff_number}): Red could quote it to HR or the service desk to pass as you."
     assert_selector "[data-testid=debrief-details]", text: "It got the staff number it needed, in the right place."
-    assert_selector "[data-testid=debrief-details]", text: "You gave them your staff number. That's falling for it"
+    assert_selector "[data-testid=debrief-details]", text: "You gave them your password and staff number. That's falling for it"
   end
 
   test "ask the fake IT chat why it wants your details, then refuse and report it" do

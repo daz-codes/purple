@@ -40,24 +40,31 @@ GitHub Actions runs the same checks on every push and pull request (`.github/wor
 
 Pick a path and a track at `/paths`, read a mission's briefing and start it. The play screen shows your inbox
 (or, for a messages mission, a phone) and the open message. Every move (reading a message, showing full
-headers, calling the sender back, flagging, replying, archiving, reporting, standing down) is a POST to its
+headers, checking a message, flagging, replying, archiving, reporting, standing down) is a POST to its
 own small controller, which calls a method on the `MissionAttempt` (`attempt.report(message)`). The
 attempt logs the move as an `AttemptAction` with the time it was made, and the panes update by Turbo
 Stream.
 
 There's no task list, clock or score on screen. More messages arrive as you deal with others
 (`MissionAttempt::Arrivals`), and the mission ends when every message has been reported or archived, or
-when you stand down. Time is real time, kept on the server (a call-back adds 30 seconds). Clearing
-the inbox earns a speed bonus against the mission's target time, scaled by how many messages you handled
+when you stand down. Time is real time, kept on the server. Clearing
+the inbox earns a speed bonus for every second under the mission's target time, scaled by how many messages you handled
 as expected, unless you've turned on relaxed mode on your account page. `MissionAttempt::Scorecard`
 scores the log, and everything is revealed in the Purple debrief.
 
-Links and attachments open in an in-game browser (`MissionAttempt::Browsing`). It shows the link's real
-address, and the server picks the page: a portal where you do what a genuine message asks, a harmless
-article, a lookalike sign-in page or a download prompt. Signing in on a lookalike page or running a
-download compromises you (`MissionAttempt::Compromisable`), but nothing says so until the debrief: a
-submitted sign-in page shows the same plain confirmation a real portal does. The lookalike page's
-fields have no names, so nothing typed is ever sent.
+Every message can be checked three ways (`MissionAttempt::Verifiable`): use the contact details in the
+message (whoever answers says it's fine), call someone from the directory (the truth), or open a
+bookmark (the real site, with what's really waiting there). Each check costs the same: no time on
+beginner missions, 15 seconds on intermediate ones and 30 on advanced. Going back to a bookmark
+already opened for the same message is free. Using one of the last two before
+acting on a message with something at stake earns credit in the debrief. Check time only counts towards
+the speed bonus: it never makes you late on an urgent message.
+
+Links, attachments and bookmarks open in an in-game browser (`MissionAttempt::Browsing`), which shows the
+real address. What a page looks like never depends on whether it's genuine, and neither does what
+happens when you press its button. Falling for a trap compromises you
+(`MissionAttempt::Compromisable`), but nothing says so until the debrief. Pages have no text boxes:
+passwords and other details are made up for the attempt, and picked as chips.
 
 Each attempt gives you a persona (`MissionAttempt::Identified`): a staff number, extension, memorable word
 and security answer generated for that attempt, plus a staff directory and an authenticator that shows
@@ -151,8 +158,25 @@ game enforces them from phase 2's P1, and until then everything published is ope
 - **When it arrives:** `arrives: start` (the default), `arrives: { after_handled: 2 }` (once any two
   messages have been dealt with) or `arrives: { after: real_invoice }` (a follow-up). Triggers only
   depend on *that* messages were dealt with, never on whether the player was right.
-- **For a genuine message, what it expects:** `expects: reply` (send a `safe` canned reply), `act` (press the button on its one `portal` link, whose rule has an `action:` label) or
+- **For a genuine message, what it expects:** `expects: reply` (send a `safe` canned reply), `act` (press the button on the page its one link with `outcome: portal` opens) or
   `archive` (nothing to do); its `points`; and optionally `urgent_within_minutes`.
+- **What each link's page looks like, and what it does.** Every link rule needs both, and they're
+  independent. `outcome` is what the page does, and stays on the server. `landing` is only the look:
+  - `portal` (whose button is labelled by `action:`), `sign_in` and `download`;
+  - these, with their text in `page:` (checked like any other text, and shown on the page):
+    - `viewer`, a shared document that asks for a sign-in: `{ document, shared_by }`
+    - `popup`, a sign-in pop-up with its own drawn-on address bar: `{ address }`
+    - `payment`: `{ payee, amount }`
+    - `consent`, an app asking for access: `{ app, permissions: [...] }`
+    - `human_check`: `{ steps: [...] }` (each one exactly as listed in `HUMAN_CHECK_STEPS` in
+      `Content::MissionImport`: add new ones there, and never a command that would really work)
+  - `article` and `document`, which have no button, so they're for `harmless` links only. Every other
+    outcome needs one of the others.
+
+  A genuine page that isn't a portal also needs a `task:`, what the player does there ("Submit my claim
+  for £86.40"), for the debrief: its button ("Sign in") can't say. A genuine sign-in page is
+  `outcome: portal, landing: sign_in`, and a fake portal is
+  `outcome: bait_landing, landing: portal`.
 - **For a phishing message:** `techniques` and `red_flags`. A phish always expects a report. It can
   say which genuine message it copies (`imitates: real_invoice`); it must then arrive at the start or
   on exactly the same trigger, so the player has to choose between them rather than spot a late
@@ -163,12 +187,19 @@ game enforces them from phase 2's P1, and until then everything published is ope
 - **Who the player is** (per mission): `persona: { name, role, staff_prefix: LH, security_question }` (the
   question is answered with a name) and a `directory:` of `{ name, team, contact }`, where contact is an
   extension or a portal, never an email address.
+- **Bookmarks** (per mission): the real sites the player can go to themselves, as
+  `bookmarks: [{ name, url, settles: [...], waiting: [{ message, text }] }]`. `settles` lists the messages
+  the site can settle, genuine or phishing. Each thing `waiting` is about a genuine one of those, shows
+  once that message has arrived, and stays. A bookmark can never be on a trap's host. Every message with
+  a page to act on needs a bookmark that settles it and a `verify_result`, what the directory says.
 - **Private details:** a genuine message can say what it `needs: [staff_number]` and a phish what it
   `wants:`. Card details are `name`, `role` (public), `staff_number`, `extension` (internal),
-  `memorable_word`, `security_answer` (secret) and `mfa_code` (never). A message can also hold details to
+  `memorable_word`, `security_answer`, `bank_account` (secret), and `password` and `mfa_code` (never).
+  `sign_in`, `viewer` and `popup` pages always ask for the password, and `payment` pages for the bank
+  account, so never list either under `needs`; a mission with any of those pages needs a `persona`. A message can also hold details to
   learn, quoted like a red flag: `details: [{ key: payment_codeword, label: "Payment codeword", quote:
-  "BLUEBELL", sensitivity: secret, red_use: "approve fake invoices as you" }]`. A genuine `act` message
-  asks for its needs in fields on its portal page; a lookalike page asks for what its phish wants.
+  "BLUEBELL", sensitivity: secret, red_use: "approve fake invoices as you" }]`. A page
+  with fields (`portal`, `payment` and the sign-in pages) asks for what its message needs (genuine) or wants (a phish), in the same fields.
   Optional `share_response:` is what comes back when details are sent (the same default otherwise).
 - **Read it, you'll need it later.** Facts set up early should pay off later, so the player has to
   read everything:
@@ -217,8 +248,10 @@ The importer enforces these rules:
   reply; and every `internal` detail a phish wants is needed by a genuine message, and the other way round.
 - **Lazy play never pays:** reporting everything, archiving everything, standing down at once, and
   flagging every sentence then reporting everything must each score below one star
-  (`Mission::LazyPlay`). In a mission that asks for details, so must sharing everything with everyone and
-  sharing whatever's asked, and sharing nothing must earn fewer stars than careful play.
+  (`Mission::LazyPlay`). So must judging messages only by what their pages look like, whichever looks the
+  player trusts, so give each genuine page a fake that looks the same. In a mission that asks for details,
+  so must sharing everything with everyone and sharing whatever's asked, and sharing nothing must earn
+  fewer stars than careful play.
 - Every mission has at least one phishing message.
 
 ## Deployment

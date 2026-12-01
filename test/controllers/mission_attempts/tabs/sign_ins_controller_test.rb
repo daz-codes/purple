@@ -8,17 +8,16 @@ class MissionAttempts::Tabs::SignInsControllerTest < ActionDispatch::Integration
     sign_in_as users(:one)
   end
 
-  test "the lookalike sign-in form has no named fields, so nothing typed is ever sent" do
+  test "the sign-in form has nowhere to type: the password is a chip" do
     get mission_attempt_path(@attempt)
 
     sign_in_form = "dialog form[action='#{mission_attempt_tab_sign_in_path(@attempt)}']"
-    assert_select "#{sign_in_form} input[type=password][placeholder='Never enter a real password']:not([name])"
-    assert_select "#{sign_in_form} input[type=email]:not([name])"
-    assert_select "#{sign_in_form} input[name]:not([name=authenticity_token])", count: 0
+    assert_select "#{sign_in_form} select[name='details[]'] option[value=password]", text: "Password: #{@attempt.persona.password}"
+    assert_select "#{sign_in_form} input:not([name=authenticity_token]), #{sign_in_form} textarea", count: 0
   end
 
   test "signing in carries on to the same plain confirmation a real portal shows, and records nothing typed" do
-    post mission_attempt_tab_sign_in_path(@attempt), params: { password: "hunter2-would-be-ignored" }, as: :turbo_stream
+    post mission_attempt_tab_sign_in_path(@attempt), params: { password: "hunter2-would-be-ignored", details: %w[ password ] }, as: :turbo_stream
 
     assert_response :success
     assert_select "[role=alert]", count: 0

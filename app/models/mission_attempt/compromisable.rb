@@ -1,28 +1,25 @@
-# Falling for it: entering a password on a lookalike sign-in page, or running a file from a malware
-# link or a disguised attachment. Nothing in the mission says so: the sign-in page carries on to a plain
-# confirmation, as real phishing kits do, and a run file simply closes. The damage is revealed in the
-# debrief.
+# The moves on pages that sign the player in (a sign-in page, a shared document, a pop-up) and pages
+# that have them run something (a download, or the steps of a human check), and the kinds of action that mean the player fell for it:
+# giving a trap what it asked for, or running its file. The page's outcome decides which kind is
+# recorded (see MissionAttempt::Tab#press_kind), so signing in to a genuine page, or opening a genuine
+# file or attachment, is never a compromise.
 #
-# Mock sign-in pages never collect anything: the form's fields have no names, so nothing typed is
-# ever sent. The server only records that the button was pressed.
+# Nothing in the mission says which it was: a sign-in page carries on to a plain confirmation, as real
+# phishing kits do, and an opened file simply closes. The damage is revealed in the debrief.
+#
+# Sign-in pages have no text box: the password is the persona's made-up one, picked as a chip like any
+# other detail. Nothing is ever run either: the steps of a human check are only words on a page.
 module MissionAttempt::Compromisable
   extend ActiveSupport::Concern
 
   COMPROMISING_KINDS = %w[ submit_credentials run_download ].freeze
 
-  # details: chips picked for any other fields the page asks for (a memorable word, a staff number).
+  # details: chips picked for the page's fields: the password, and anything else it asks for.
   def submit_credentials(details: [])
-    acting_on do
-      tab = current_tab_showing!("credential_harvest", "There's no sign-in page open.")
-      share_on_page(tab, details)
-      record :submit_credentials, message: tab.message, result: tab.source
-    end
+    press_button Link::SIGN_IN_TEMPLATES, "There's no sign-in page open.", details:
   end
 
   def run_download
-    acting_on do
-      tab = current_tab_showing!("malware_download", "There's no download open.")
-      record :run_download, message: tab.message, result: tab.source
-    end
+    press_button Link::RUN_TEMPLATES, "There's no download open."
   end
 end

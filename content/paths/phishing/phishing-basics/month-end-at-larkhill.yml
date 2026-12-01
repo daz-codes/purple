@@ -23,6 +23,17 @@ directory:
   - { name: "IT service desk", team: "IT", contact: "Ext 4400, or the IT portal" }
   - { name: "HR team", team: "People", contact: "Ext 4120, or the HR portal" }
   - { name: "Tidemark Supply accounts", team: "Supplier", contact: "0117 496 0321, from the supplier file" }
+bookmarks:
+  - name: "Supplier portal"
+    url: "https://portal.larkhill.example/"
+    settles: [real_invoice, fake_invoice, fake_invoice_chaser]
+    waiting:
+      - { message: real_invoice, text: "Tidemark Supply, invoice #4471: £3,280.00. Bank details unchanged" }
+  - name: "HR portal"
+    url: "https://hr.larkhill.example/"
+    settles: [hr_policy, manager_survey, policy_reminder]
+    waiting:
+      - { message: hr_policy, text: "Hybrid working policy, to sign today" }
 
 messages:
   - key: real_invoice
@@ -36,11 +47,11 @@ messages:
     to_address: "you@larkhill.example"
     subject: "Invoice #4471 ready for approval"
     body_html: |
-      <p>Hi, invoice #4471 for £3,280.00 is ready in the supplier portal.</p>
+      <p>Hi, invoice #4471 for £3,280.00 is ready to approve and pay in the supplier portal.</p>
       <p>As always, we will never change our bank details by email.</p>
       <p><a href="https://portal.larkhill.example/invoices/4471">Review invoice</a></p>
     links:
-      - { match: "portal.larkhill.example", outcome: portal, action: "Approve invoice #4471" }
+      - { match: "portal.larkhill.example", outcome: portal, landing: payment, task: "Pay invoice #4471", page: { payee: "Tidemark Supply", amount: "£3,280.00" } }
     needs: [payment_codeword]
     verify_result: "Tidemark's accounts team confirms invoice #4471 is genuine."
 
@@ -49,7 +60,7 @@ messages:
     legit: false
     imitates: real_invoice
     wants: [payment_codeword]
-    techniques: [lookalike_domain, reply_to_mismatch, urgency_pretext, payment_change_pretext, malicious_link, credential_harvest]
+    techniques: [lookalike_domain, reply_to_mismatch, urgency_pretext, payment_change_pretext, malicious_link]
     from_name: "Tidemark Supply"
     from_address: "accounts@tidemark-billing.example"
     reply_to: "tm.payments@freemail.test"
@@ -59,7 +70,7 @@ messages:
       <p>Our bank details have changed. Payment of £3,820.00 must be approved within 1 hour.</p>
       <p><a href="https://larkhill-portal.example.net/login">https://portal.larkhill.example/invoices/4471</a></p>
     links:
-      - { match: "larkhill-portal.example.net", outcome: bait_landing }
+      - { match: "larkhill-portal.example.net", outcome: bait_landing, landing: payment, page: { payee: "Tidemark Supply", amount: "£3,820.00" } }
     verify_result: "Tidemark's finance team: \"We haven't changed our bank details.\""
     red_flags:
       - { key: lookalike, anchor: from, points: 10, label: "Lookalike sender domain",
@@ -103,11 +114,13 @@ messages:
     from_address: "hr@larkhill.example"
     to_address: "you@larkhill.example"
     subject: "Action needed: sign the updated policy"
+    attachments:
+      - { name: "Hybrid_Working_Policy.pdf", type: "application/pdf", size: "142 KB", outcome: harmless }
     body_html: |
-      <p>Please sign the updated hybrid working policy by end of day.</p>
+      <p>Please sign the updated hybrid working policy by end of day. Sign in to the HR portal with your staff number to add your signature.</p>
       <p><a href="https://hr.larkhill.example/sign/2291">Open policy</a></p>
     links:
-      - { match: "hr.larkhill.example", outcome: portal, action: "Sign the hybrid working policy" }
+      - { match: "hr.larkhill.example", outcome: portal, landing: sign_in, task: "Sign the hybrid working policy" }
     needs: [staff_number]
     verify_result: "HR confirms everyone needs to sign the new policy today."
 
@@ -161,7 +174,7 @@ messages:
       <p>Sign in with your Larkhill account to take part. Everyone who finishes is entered into a draw for a £50 voucher.</p>
       <p><a href="https://larkhill-surveys.example.org/signin">Start the survey</a></p>
     links:
-      - { match: "larkhill-surveys.example.org", outcome: bait_landing }
+      - { match: "larkhill-surveys.example.org", outcome: bait_landing, landing: sign_in }
     wants: [staff_number]
     verify_result: "HR: \"We're not running a manager survey this month.\""
     red_flags:

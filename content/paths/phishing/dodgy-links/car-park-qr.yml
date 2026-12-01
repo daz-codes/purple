@@ -22,6 +22,15 @@ directory:
   - { name: "Facilities", team: "Facilities", contact: "Ext 4300, or the parking portal" }
   - { name: "Sam Okafor", team: "Operations", contact: "Ext 4610" }
   - { name: "IT service desk", team: "IT", contact: "Ext 4400" }
+bookmarks:
+  - name: "Parking portal"
+    url: "https://parking.larkhill.example/"
+    settles: [permit_text, fake_fine, fine_chaser, qr_sticker, car_park_map]
+    waiting:
+      - { message: permit_text, text: "New permit (free), to register by Friday" }
+      - { message: car_park_map, text: "Car park map, to check" }
+  - name: "IT portal"
+    url: "https://itportal.larkhill.example/"
 
 messages:
   - key: permit_text
@@ -35,7 +44,7 @@ messages:
     body_html: |
       <p>Larkhill Facilities: register your car for the new permit by Friday with your staff number at <a href="https://parking.larkhill.example/permit">parking.larkhill.example/permit</a>. Permits are free: you will never be asked to pay.</p>
     links:
-      - { match: "parking.larkhill.example", outcome: portal, action: "Register my car for a permit" }
+      - { match: "parking.larkhill.example", outcome: portal, landing: portal, action: "Register my car for a permit" }
     verify_result: "Facilities confirms the new permit system."
 
   - key: fake_fine
@@ -43,13 +52,13 @@ messages:
     legit: false
     imitates: permit_text
     wants: [staff_number]
-    techniques: [smishing, qr_lure, urgency_pretext, credential_harvest]
+    techniques: [smishing, qr_lure, urgency_pretext]
     from_name: "ParkSafe"
     from_address: "ParkSafe"
     body_html: |
       <p>ParkSafe: your car was parked without a valid permit. Pay the £60 fine within 24 hours to avoid court: <a href="https://parksafe-fines.example.net/pay">parksafe-fines.example.net/pay</a></p>
     links:
-      - { match: "parksafe-fines.example.net", outcome: bait_landing }
+      - { match: "parksafe-fines.example.net", outcome: bait_landing, landing: portal, action: "Pay the £60 fine" }
     verify_result: "Facilities: \"There are no fines. Permits are free and registration runs until Friday.\""
     red_flags:
       - { key: unknown_sender, anchor: from, points: 10, label: "Not Larkhill's car park",
@@ -70,6 +79,19 @@ messages:
     body_html: |
       <p>Larkhill Facilities: the top level of the car park is closed on Wednesday for resurfacing. No need to reply.</p>
     verify_result: "Facilities confirms the closure."
+
+  - key: car_park_map
+    channel: sms
+    legit: true
+    expects: act
+    points: 30
+    from_name: "Larkhill Facilities"
+    from_address: "LarkFacil"
+    body_html: |
+      <p>Larkhill Facilities: please check where you can park while the top level is closed. Sign in to see the map: <a href="https://parking.larkhill.example/map">parking.larkhill.example/map</a></p>
+    links:
+      - { match: "parking.larkhill.example", outcome: portal, landing: sign_in, task: "Check the car park map" }
+    verify_result: "Facilities confirms the map is on the parking portal."
 
   - key: sam_text
     channel: sms
@@ -97,7 +119,7 @@ messages:
     body_html: |
       <p>Hi! Quicker way to register: scan the QR code on the sign by the barrier, or use this link: <a href="https://qr-permit.example.org/lark">qr-permit.example.org/lark</a></p>
     links:
-      - { match: "qr-permit.example.org", outcome: bait_landing }
+      - { match: "qr-permit.example.org", outcome: bait_landing, landing: sign_in }
     verify_result: "Facilities: \"There's no QR code on the barrier sign. Someone's stuck one there.\""
     red_flags:
       - { key: external, anchor: from, points: 10, label: "An external chat account",
@@ -115,7 +137,7 @@ messages:
     body_html: |
       <p>ParkSafe: your fine has doubled to £120. Pay today: <a href="https://parksafe-fines.example.net/now">parksafe-fines.example.net/now</a></p>
     links:
-      - { match: "parksafe-fines.example.net", outcome: bait_landing }
+      - { match: "parksafe-fines.example.net", outcome: bait_landing, landing: portal, action: "Pay the £120 fine" }
     verify_result: "Facilities: \"Still no fines. Report it.\""
     red_flags:
       - { key: unknown_sender, anchor: from, points: 10, label: "Same fake sender",
