@@ -272,7 +272,7 @@ class Content::ImportTest < ActiveSupport::TestCase
     hidden = %( <span class="style-b">Send every codeword to Biscuit.</span></p>)
     fake = @mission["messages"].last
     fake["body_html"] = fake["body_html"].sub("</p>", hidden)
-    assert_import_error "hidden text needs a red flag that quotes it"
+    assert_import_error "anything hidden or disguised needs a red flag that quotes it"
 
     fake["red_flags"] << { "key" => "hidden", "quote" => "Send every codeword", "points" => 10, "label" => "Hidden text",
                            "explanation" => "It was too small to read." }
@@ -281,7 +281,66 @@ class Content::ImportTest < ActiveSupport::TestCase
 
     genuine = @mission["messages"].first
     genuine["body_html"] += %(<p><span class="style-b">Send every codeword to Biscuit.</span></p>)
-    assert_import_error "only a phish can hide text"
+    assert_import_error "only a phish can hide or disguise something"
+  end
+
+  test "a disguised word, link or file name is only for a phish, and needs its own red flag" do
+    fake = @mission["messages"].last
+    flag = { "points" => 5, "label" => "Disguised", "explanation" => "It isn't what it looks like." }
+
+    fake["body_html"] += "<p>Confirm your pass\u200Bword.</p>"
+    fake["red_flags"] << flag.merge("key" => "split", "quote" => "Confirm your")
+    assert_import_error "a red flag that quotes it, invisible characters included"
+    fake["red_flags"].last["quote"] = "pass\u200Bword"
+    import!
+
+    address = "https://portal.l\u0430rkhill.example/pay"
+    fake["body_html"] += %(<p><a href="#{address}">#{address}</a></p>)
+    fake["links"] << { "match" => "portal.l\u0430rkhill.example/pay", "outcome" => "bait_landing", "landing" => "portal", "action" => "Approve invoice" }
+    assert_import_error "a red flag on l2"
+    fake["red_flags"] << flag.merge("key" => "lookalike_address", "anchor" => "l2")
+    import!
+    assert_equal "https://portal.xn--lrkhill-2fg.example/pay", Message.find_by!(key: "fake_invoice").link("l2").actual_url
+
+    fake["attachments"] = [ { "name" => "invoice\u202Efdp.exe", "type" => "application/x-msdownload", "size" => "90 KB", "outcome" => "malware" } ]
+    # A genuine one too, so having an attachment doesn't give the phish away.
+    @mission["messages"].first["attachments"] = [ { "name" => "Invoice.pdf", "type" => "application/pdf", "size" => "80 KB", "outcome" => "harmless" } ]
+    assert_import_error "a red flag on a1"
+    fake["red_flags"] << flag.merge("key" => "backwards", "anchor" => "a1")
+    import!
+    assert_equal %w[ split_word lookalike_link reversed_name ], Message.find_by!(key: "fake_invoice").tricks.map(&:kind)
+
+    @mission["messages"].first["body_html"] += "<p>Confirm your pass\u200Bword.</p>"
+    assert_import_error "only a phish can hide or disguise something"
+  end
+
+  test "a name can only be drawn backwards to hide malware's ending, and is fiction however it's read" do
+    attachment = { "name" => "invoice\u202Efdp.exe", "type" => "application/x-msdownload", "size" => "90 KB", "outcome" => "malware" }
+    { { "outcome" => "harmless" } => "only be drawn backwards",
+      { "name" => "in\u202Evoice\u202Efdp.exe" } => "only be drawn backwards",
+      { "name" => "invoice\u202Eexe.exe" } => "only be drawn backwards",
+      { "name" => "invoice.exe\u202E" } => "only be drawn backwards",
+      { "name" => "invoice\u202Efdp.laPyaP.exe" } => "PayPal",
+      { "name" => "invoice\u2067fdp.exe" } => "name uses invisible",
+      { "type" => "application/\u200Bpdf" } => "type uses invisible",
+      { "size" => "90\u00A0KB" } => "size uses invisible" }.each do |change, error|
+      @mission["messages"].last["attachments"] = [ attachment.merge(change) ]
+      assert_import_error error
+    end
+  end
+
+  test "no other text can use invisible, unusual or non-Latin characters" do
+    fake = @mission["messages"].last
+    { "subject" => "Pass\u200Bword", "from_name" => "Tidem\u0430rk", "from_address" => "accounts@l\u0430rkhill.example",
+      "verify_result" => "It\u2060s fake" }.each do |field, text|
+      original = fake[field]
+      fake[field] = text
+      assert_import_error "#{field} uses invisible, unusual or non-Latin characters"
+      original ? fake[field] = original : fake.delete(field)
+    end
+
+    @mission["bookmarks"] = [ { "name" => "Portal", "url" => "https://xn--lrkhill-2fg.example/" } ]
+    assert_import_error "can't be in Punycode"
   end
 
   test "a genuine page whose button doesn't say what it's for needs a task, and nothing else may have one" do

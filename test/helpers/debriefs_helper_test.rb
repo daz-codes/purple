@@ -98,6 +98,22 @@ class DebriefsHelperTest < ActionView::TestCase
     assert_empty debrief_checks(irrelevant)
   end
 
+  test "each disguise says what it really was, then praises flagging it or says how to see it next time" do
+    fake = messages(:fake_invoice)
+    fake.red_flags.where(anchor: "p1").destroy_all
+    fake.update!(body_html: Content::MessageBody.new("<p>Confirm your pass\u200Bword.</p>").html,
+      attachments: [ { "id" => "a1", "name" => "invoice\u202Efdp.exe", "outcome" => "malware" } ])
+    links(:fake_invoice_link).update!(actual_url: "https://xn--lrkhill-2fg.example/x", display_url: "l\u0430rkhill.example")
+    fake.red_flags.create!(key: "name", anchor: "a1", points: 5, label: "Backwards", explanation: "It's a program.")
+    @mission.reload
+
+    word, link, name = debrief_tricks(result("fake_invoice", archive("newsletter"), action("view_raw", "fake_invoice"),
+      action("flag_element", "fake_invoice", result: { "anchor" => "a1" })))
+    assert_match(/“password” had invisible characters inside it.+View raw shows them\./, word)
+    assert_match(/really goes to xn--lrkhill-2fg\.example\. View raw shows/, link)
+    assert_match(/“invoiceexe\.pdf” was really a \.exe file.+You flagged it: well spotted\./, name)
+  end
+
   test "an urgent message done late says how long it took" do
     result = result("real_invoice", action("use_portal", "real_invoice", at: 13 * 60 + 5))
 

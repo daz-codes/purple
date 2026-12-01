@@ -70,7 +70,7 @@ class Message < ApplicationRecord
     @paragraphs ||= Message::Paragraph.all_in(body_html).index_by(&:anchor)
   end
 
-  # Text hidden in the body (see Message::Trick). SECRET until the debrief: only a phish has any.
+  # Anything that isn't what it looks like: hidden text and disguises (see Message::Trick). SECRET until the debrief: only a phish has any.
   def tricks
     Message::Trick.all_in(self)
   end
@@ -79,7 +79,7 @@ class Message < ApplicationRecord
   def preview
     body = Nokogiri::HTML5.fragment(body_html)
     body.css("span[class]").each { |node| node.remove if node["class"].in?(Message::Trick::STYLES) }
-    body.text.squish
+    body.text.delete(Content::Disguise::ZERO_WIDTH).squish
   end
 
   # The paragraph a block or sentence anchor (p2, p2s1) belongs to.

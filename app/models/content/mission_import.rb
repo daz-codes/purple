@@ -204,7 +204,7 @@ module Content
         check_expectation_can_be_met(node, message)
         import_techniques(node, message)
         import_red_flags(node, message)
-        check_hidden_text(node, message)
+        check_tricks(node, message)
         message
       end
 
@@ -273,12 +273,28 @@ module Content
           attachment_node.allow_only!(*ATTACHMENT_KEYS)
           {
             "id" => "a#{index + 1}",
-            "name" => fictional(attachment_node, :name, attachment_node.required(:name)),
-            "type" => attachment_node.required(:type),
-            "size" => attachment_node.required(:size),
+            "name" => attachment_name(attachment_node),
+            "type" => attachment_node.required(:type).tap { |type| attachment_node.check_characters!(:type, type) },
+            "size" => fictional(attachment_node, :size, attachment_node.required(:size)),
             "outcome" => one_of(attachment_node, :outcome, ATTACHMENT_OUTCOMES)
           }
         end
+      end
+
+      # A name can be partly drawn backwards (Disguise::RIGHT_TO_LEFT) to hide malware's real ending. It must
+      # be fiction however it's read.
+      def attachment_name(node)
+        name = node.required(:name)
+        return fictional(node, :name, name) unless name.include?(Disguise::RIGHT_TO_LEFT)
+
+        drawn = Disguise.drawn_name(name)
+        endings = [ name, drawn ].map { |version| File.extname(version).downcase }
+        unless name.count(Disguise::RIGHT_TO_LEFT) == 1 && endings.all? { |ending| ending.match?(/\A\.[a-z0-9]+\z/) } && endings.uniq.size == 2 &&
+            node.required(:outcome) == "malware"
+          node.error!("name can only be drawn backwards (U+202E) once, to hide malware's real ending behind a different one")
+        end
+        fictional(node, :name, drawn)
+        fictional(node, :name, name, allow: [ Disguise::RIGHT_TO_LEFT ])
       end
 
       # Canned replies. Each gets a neutral id (r1, r2…); its outcome stays on
@@ -311,7 +327,7 @@ module Content
           outcome = one_of(rule_node, :outcome, allowed_outcomes,
             hint: message.legit? ? "legitimate messages" : "phishing messages")
           landing = landing_for(rule_node, outcome)
-          { node: rule_node, match: rule_node.required(:match), outcome:, landing:,
+          { node: rule_node, match: ascii_hosts(rule_node.required(:match)), outcome:, landing:,
             portal_action: portal_action_for(rule_node, landing),
             task: task_for(rule_node, outcome, landing), page: page_for(rule_node, landing) }
         end
@@ -338,6 +354,11 @@ module Content
           end
         end
         message.links.where.not(id: links.map(&:id)).destroy_all
+      end
+
+      # A link rule's match, with any lookalike address in Punycode, as links are stored.
+      def ascii_hosts(match)
+        match.gsub(%r{[^/?#:\s]+}) { |part| part.ascii_only? ? part : Punycode.new(part).to_s }
       end
 
       # The button on a page that looks like a portal, genuine or not ("Confirm the delivery slot").
@@ -442,16 +463,19 @@ module Content
         message.red_flags.where.not(id: flags.map(&:id)).destroy_all
       end
 
-      # Hidden text has no honest use in the game, so it's only in a phish, where it's always a red flag.
-      def check_hidden_text(node, message)
+      # Hidden text and disguises have no honest use in the game, so they're only in a phish, where each is
+      # always a red flag.
+      def check_tricks(node, message)
+        message.links.reset
         tricks = message.tricks
-        node.error!("only a phish can hide text (\"#{tricks.first.text}\")") if tricks.any? && message.legit?
+        node.error!("only a phish can hide or disguise something (\"#{tricks.first.text}\")") if tricks.any? && message.legit?
 
         red_flags = message.red_flags.reload
         tricks.each do |trick|
           next if red_flags.any? { |red_flag| trick.flagged_by?(red_flag) }
 
-          node.error!("hidden text needs a red flag that quotes it (\"#{trick.text}\")")
+          how = trick.from ? "that quotes it#{", invisible characters included" unless trick.hidden_text?}" : "on #{trick.anchor}"
+          node.error!("anything hidden or disguised needs a red flag #{how} (\"#{trick.text}\")")
         end
       end
 
@@ -472,7 +496,7 @@ module Content
           return { anchor:, quote: nil, quote_start: nil, quote_end: nil }
         end
 
-        quote = fictional(flag_node, :quote, Message::Paragraph.normalize(quote))
+        quote = fictional(flag_node, :quote, Message::Paragraph.normalize(quote), allow: [ Disguise::ZERO_WIDTH ])
         within = flag_node.optional(:in)
         paragraphs = message.paragraphs.values
         if within
@@ -595,6 +619,7 @@ module Content
         value = required ? node.required(key) : node.optional(key)
         return if value.nil?
 
+        node.check_characters!(key, value)
         unless ReservedNames.reserved_address?(value)
           node.error!("#{key} \"#{value}\" must be a fictional address: an email on a reserved domain, " \
                       "a 07700 900xxx number or an SMS sender ID")
@@ -602,8 +627,8 @@ module Content
         value
       end
 
-      def fictional(node, key, text)
-        node.check_fictional!(key, text)
+      def fictional(node, key, text, allow: [])
+        node.check_fictional!(key, text, allow:)
       end
   end
 end

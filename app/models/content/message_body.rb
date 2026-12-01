@@ -15,7 +15,11 @@ module Content
   #    markup says nothing about where the red flags are.
   # 3c. Checks that hidden text is a whole sentence of its own, so clicking a sentence the player can see
   #    never finds it.
-  # 4. Checks every URL, email address and host name is fictional (see ReservedNames).
+  # 3d. Marks each invisible character inside a word, so View raw can draw it.
+  # 4. Rejects invisible, unusual and non-Latin characters, apart from the tricks in Disguise: one that
+  #    splits a word, and lookalike letters in a link's address. A lookalike address is stored in
+  #    Punycode, which gives it away. MissionImport only allows either in a phish, with a red flag.
+  # 4b. Checks every URL, email address and host name is fictional (see ReservedNames).
   # 5. Runs the result through Rails' safe-list sanitizer as a second line of defence.
   class MessageBody
     ExtractedLink = Data.define(:key, :href, :text)
@@ -42,10 +46,12 @@ module Content
 
       fragment = Nokogiri::HTML5.fragment(authored_html)
       check_allowlist!(fragment)
+      check_characters!(fragment)
       check_text_is_fictional!(fragment)
 
       anchors = assign_paragraph_anchors(fragment)
       @links = rewrite_links(fragment)
+      mark_invisible_characters(fragment)
       wrap_sentences(fragment)
       check_hidden_text_stands_alone!(fragment)
       @element_ids = anchors + @links.map(&:key)
@@ -91,6 +97,60 @@ module Content
         end
       end
 
+      def check_characters!(fragment)
+        fragment.xpath(".//text()").each do |node|
+          allow = case node.parent&.name
+          when "a" then Disguise::LOOKALIKES.keys
+          when "span" then []
+          else [ Disguise::ZERO_WIDTH ]
+          end
+          unexpected = Disguise.unexpected_in(node.text, allow:)
+          raise Invalid, "invisible, unusual or non-Latin characters are not allowed: #{unexpected.join(", ")}" if unexpected.any?
+
+          if node.text.match?(/(?<!\p{L})#{Disguise::ZERO_WIDTH}|#{Disguise::ZERO_WIDTH}(?!\p{L})/o)
+            raise Invalid, "an invisible character (U+200B) can only split a word, with a letter on each side"
+          end
+        end
+      end
+
+      def mark_invisible_characters(fragment)
+        fragment.xpath(".//text()").select { |node| node.text.include?(Disguise::ZERO_WIDTH) }.each do |node|
+          node.text.split(/(#{Disguise::ZERO_WIDTH})/o).reject(&:empty?).each do |part|
+            replacement = if part == Disguise::ZERO_WIDTH
+              fragment.document.create_element("span", part, "class" => Message::Trick::MARKER)
+            else
+              fragment.document.create_text_node(part)
+            end
+            node.add_previous_sibling(replacement)
+          end
+          node.unlink
+        end
+      end
+
+      LOOKALIKE_HOST = /\A[a-z0-9.\-#{Disguise::LOOKALIKES.keys.join}]+\z/
+
+      # Where a link really goes. Lookalike letters can only be in the host, in a label that also has
+      # Latin letters (so it's a disguise, not another language), and the link's text must show that host.
+      # It's stored in Punycode, as browsers show it.
+      def real_address(key, href, text)
+        raise Invalid, "link #{key}: write a lookalike address with its own letters, not in Punycode (xn--)" if href.match?(/xn--/i)
+
+        unless Disguise.lookalikes?(href)
+          raise Invalid, "link #{key}'s text has lookalike letters, so its address must have them too" if Disguise.lookalikes?(text)
+          return href
+        end
+
+        host = href[%r{\Ahttps?://([^/?#:]+)}, 1].to_s
+        unless host.match?(LOOKALIKE_HOST) && !Disguise.lookalikes?(href.sub(host, "")) &&
+            host.split(".").all? { |label| label.ascii_only? || label.match?(/[a-z]/) }
+          raise Invalid, "link #{key}: lookalike letters can only be in its host, mixed with Latin letters in lower case"
+        end
+        unless text.include?(host) && !Disguise.lookalikes?(text.sub(host, ""))
+          raise Invalid, "link #{key} has a lookalike address, so its text must show that address"
+        end
+        href.sub(host, Punycode.new(host).to_s)
+      end
+
       def check_text_is_fictional!(fragment)
         unreserved = ReservedNames.unreserved_names_in(rendered_text(fragment))
         return if unreserved.empty?
@@ -125,6 +185,7 @@ module Content
 
           raise Invalid, "link #{key} (\"#{text}\") has no href" if href.empty?
           raise Invalid, "link #{key} has no text" if text.empty?
+          href = real_address(key, href, text)
           unless ReservedNames.reserved_url?(href)
             raise Invalid, "link #{key} points to #{href}, which isn't an http(s) URL on a reserved fictional domain"
           end

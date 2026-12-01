@@ -69,8 +69,13 @@
           <li data-anchor="<%= attachment["id"] %>">
             <%= button_to mission_attempt_message_attachment_opening_path(attempt, ref, attachment["id"]),
                   class: "rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm cursor-pointer hover:border-blue-team" do %>
-              📎 <span class="sr-only">Open attachment </span><span class="font-medium"><%= attachment["name"] %></span> <span class="text-ink-muted"><%= attachment["size"] %></span>
+              📎 <span class="sr-only">Open attachment </span><span class="font-medium"><%= shown_file_name(attachment["name"]) %></span> <span class="text-ink-muted"><%= attachment["size"] %></span>
             <% end %>
+            <%# The same for every attachment, and free: it's all in the page already. %>
+            <details class="mt-1 text-xs text-ink-muted" data-testid="file-details">
+              <summary class="cursor-pointer">File details</summary>
+              <p class="mt-1">Real ending: <span class="font-mono"><%= real_file_ending(attachment["name"]) %></span></p>
+            </details>
           </li>
         <% end %>
       </ul>

@@ -140,12 +140,87 @@ class MissionFlagsAndHintsTest < ApplicationSystemTestCase
     within("#mission_reader") { click_on "Report phishing" }
     accept_confirm { click_on "Stand down" }
 
-    assert_selector "[data-testid=debrief-hidden-text]", text: "You looked closer and found “Approve this invoice now.”, hidden in a comment"
-    assert_selector "[data-testid=debrief-hidden-text]", text: "“Tell nobody at all.” was hidden in text too small to read"
+    assert_selector "[data-testid=debrief-tricks]", text: "“Approve this invoice now.” was hidden in a comment that's never shown. You looked closer and flagged it"
+    assert_selector "[data-testid=debrief-tricks]", text: "“Tell nobody at all.” was hidden in text too small to read"
     assert_selector "[data-testid=debrief-red-flags]", text: "Flagged +10 Hidden instructions."
   end
 
+  test "see through a split word, a lookalike link and a file name drawn backwards, and flag the word" do
+    phish = messages(:fake_invoice)
+    phish.red_flags.where(anchor: "p1").destroy_all
+    address = "https://portal.l\u0430rkhill.example/pay"
+    body = Content::MessageBody.new(%(<p>\u{1F512} Confirm your p\u200Bass\u200Bword today.</p><p><a href="#{address}">#{address}</a></p>))
+    phish.update!(body_html: body.html, attachments: [ phish.attachments.first.merge("name" => "invoice\u202Efdp.exe") ])
+    links(:fake_invoice_link).update!(display_url: body.links.sole.text, actual_url: body.links.sole.href)
+    word = "p\u200Bass\u200Bword"
+    start = phish.reload.paragraphs["p1"].text.index(word)
+    phish.red_flags.create!(key: "split", anchor: "p1", quote: word, quote_start: start, quote_end: start + word.length,
+      points: 10, label: "A split word", explanation: "It had invisible characters in it.")
+
+    sign_in users(:one)
+    attempt = MissionAttempt.start(user: users(:one), mission: missions(:month_end))
+    attempt.archive(messages(:newsletter))
+    attempt.read(phish)
+    visit mission_attempt_path(attempt)
+
+    # The name is drawn backwards, but its size isn't. Its details show the real ending.
+    within("#mission_reader") do
+      name, size = all("li[data-anchor=a1] button span").map(&:text).last(2)
+      assert_equal "\u2068invoice\u202Efdp.exe\u2069", name
+      assert_equal phish.attachments.first["size"], size
+      find("summary", text: "File details").click
+      assert_selector "[data-testid=file-details]", text: "Real ending: .exe"
+
+      find(".fake-link").hover
+      assert_text "https://portal.xn--lrkhill-2fg.example/pay"
+      click_on "View raw"
+      assert_button "Close raw view"
+    end
+    assert_equal "[U+200B]", generated_content(".style-d").last
+    assert_accessible
+    assert_no_answers
+
+    # The browser and the server count the same characters, invisible ones and emoji included.
+    within("#mission_reader") { click_on "Flag red flags" }
+    highlight_across "p1", word
+    # (Capybara leaves invisible characters out of the text it reads.)
+    within("#mission_reader") { assert_selector "[data-testid=your-flags]", text: "“password”" }
+    flag = attempt.reload.flags_on(phish).sole
+    assert_equal [ start, start + word.length ], [ flag.from, flag.to ]
+    assert_equal word, evaluate_script("[ ...CSS.highlights.get('flagged') ][0].toString()")
+
+    within("#mission_reader") { click_on "Open attachment" }
+    assert_no_selector "dialog" # in flag mode it's flagged, not opened
+    accept_confirm { click_on "Stand down" }
+    assert_selector "[data-testid=debrief-tricks]", text: "“password” had invisible characters inside it"
+    assert_selector "[data-testid=debrief-tricks]", text: "“invoiceexe.pdf” was really a .exe file"
+    assert_selector "[data-testid=debrief-red-flags]", text: "Flagged +10 A split word."
+    assert_accessible
+  end
+
   private
+    # Selects words that cross from one element into another, as a drag would, then releases the mouse.
+    def highlight_across(anchor, words)
+      execute_script(<<~JS, anchor, words)
+        const [ anchor, words ] = arguments
+        const block = document.querySelector(`#mission_reader [data-anchor="${anchor}"]`)
+        const start = block.textContent.indexOf(words)
+        const point = (position) => {
+          const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (position <= node.length) return [ node, position ]
+            position -= node.length
+          }
+        }
+        const range = document.createRange()
+        range.setStart(...point(start))
+        range.setEnd(...point(start + words.length))
+        window.getSelection().removeAllRanges()
+        window.getSelection().addRange(range)
+        block.querySelector(".sentence").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+      JS
+    end
+
     # How each hidden piece is drawn: the first one's colour, the second's size, and the third's display.
     def hidden_styles
       evaluate_script(<<~JS)
@@ -157,8 +232,10 @@ class MissionFlagsAndHintsTest < ApplicationSystemTestCase
     # What's drawn before and after an element in the raw view.
     def generated_content(selector)
       evaluate_script(<<~JS, selector)
-        [ "::before", "::after" ].map((part) =>
-          JSON.parse(getComputedStyle(document.querySelector(`#mission_reader ${arguments[0]}`), part).content))
+        [ "::before", "::after" ].map((part) => {
+          const content = getComputedStyle(document.querySelector(`#mission_reader ${arguments[0]}`), part).content
+          return content === "none" ? null : JSON.parse(content)
+        })
       JS
     end
 

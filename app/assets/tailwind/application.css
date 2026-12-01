@@ -230,6 +230,7 @@
   .message-source .style-a::before { content: '<span style="color: transparent">'; }
   .message-source .style-b::before { content: '<span style="font-size: 1px">'; }
   .message-source :is(.style-a, .style-b)::after { content: "</span>"; }
+  .message-source .style-d::after { content: "[U+200B]"; color: var(--color-ink-muted); }
   .message-source .style-c::before { content: "<!-- "; }
   .message-source .style-c::after { content: " -->"; }
 }

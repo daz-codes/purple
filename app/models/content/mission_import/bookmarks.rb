@@ -35,6 +35,7 @@ class Content::MissionImport
         url = fictional(node, :url, node.required(:url))
         node.error!("url must be a full https:// address") unless url.match?(%r{\Ahttps://[^\s/]+(/\S*)?\z})
 
+        node.error!("url can't be in Punycode (xn--)") if url.match?(/xn--/i)
         host = comparable_host(url)
         node.error!("url must be a full https:// address") if host.empty?
         if @messages.any? { |message| message.links.any? { |link| link.trap? && comparable_host(link.actual_url) == host } }

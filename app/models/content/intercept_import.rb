@@ -89,7 +89,7 @@ module Content
         node.error!("file #{name} isn't really a #{File.extname(name).delete(".")}") if signature && !data.start_with?(signature)
         node.error!("file #{name} isn't UTF-8 text") if type == "text/plain" && !data.dup.force_encoding("UTF-8").valid_encoding?
         # A log or a document's text is player-visible too, so it's fiction only like everything else.
-        node.check_fictional!(:file, readable_text(data, type)) unless type == "image/png"
+        node.check_names_are_fictional!(:file, readable_text(data, type)) unless type == "image/png"
 
         { body: nil, recipe: [], file_name: name, file_type: type, file_data: data }
       end

@@ -90,7 +90,10 @@ Rails connects over the default socket, so that doesn't matter for the app.
    authored classes are the neutral ones that hide text (`Message::Trick::STYLES`), in phishes only. Each
    piece of hidden text must be a sentence of its own with a red flag. Once its message is open, it's in
    the page as ordinary text, because finding it there is the skill. Message lists leave it out
-   (`Message#preview`), and its red flag stays on the server.
+   (`Message#preview`), and its red flag stays on the server. Invisible, unusual and non-Latin characters
+   are rejected, except the reviewed disguises in `Content::Disguise`, under the same rules. Names are
+   checked with any disguise off too. In code, always write these characters as escapes (a test checks), and
+   show file names with `shown_file_name`.
 2. Fake links never navigate: on import every `<a>` becomes a
    `<span data-controller="fake-link" data-link-key=… data-display-url=… data-actual-url=…>`.
    No real `href` reaches the browser. Clicking POSTs the link key; the server decides what happens.

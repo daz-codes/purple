@@ -89,9 +89,16 @@ module Content
       text.to_s.scan(BRAND_PATTERN).uniq
     end
 
-    # Every URL, email address, host name or real brand in free text that isn't reserved.
+    # Every URL, email address, host name or real brand in free text that isn't reserved, both as it's
+    # written and with any disguise off (see Disguise), so invisible characters and lookalike letters
+    # can't hide one. Lookalikes are always read as the letters they look like: the only place they're
+    # allowed is a link, whose real host MessageBody checks.
     def unreserved_names_in(text)
-      text = text.to_s
+      latin = text.to_s.gsub(Disguise::LOOKALIKE_PATTERN, Disguise::LOOKALIKES)
+      [ latin, Disguise.undisguised(latin) ].uniq.flat_map { |version| unreserved_names_as_written(version) }.uniq
+    end
+
+    def unreserved_names_as_written(text)
       urls = text.scan(URL_PATTERN).reject { |url| reserved_url?(url.sub(/[.,;:!?)\]]+\z/, "")) }
       emails = text.to_enum(:scan, EMAIL_PATTERN).map { Regexp.last_match }
         .reject { |match| reserved_host?(match[1]) }.map { |match| match[0] }

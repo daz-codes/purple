@@ -233,17 +233,22 @@ module DebriefsHelper
     lessons
   end
 
-  # Text hidden in the message, one sentence each: how it was hidden, and credit for finding it.
-  def debrief_hidden_text(result)
-    looked = result.actions.any?(&:view_raw?)
+  HIDING_PLACES = {
+    "style-a" => "in the same colour as the background",
+    "style-b" => "in text too small to read",
+    "style-c" => "in a comment that's never shown"
+  }.freeze
+
+  # Everything in the message that wasn't what it looked like, one entry each: what it was, then credit
+  # for flagging it, or how to see it next time.
+  def debrief_tricks(result)
     result.message.tricks.map do |trick|
-      if result.found_flags.any? { |red_flag| trick.flagged_by?(red_flag) }
-        "#{looked ? "You looked closer and found" : "You found"} “#{trick.text}”, hidden #{trick.description}. Well spotted: " \
-          "honest senders have no reason to hide text."
-      else
-        "“#{trick.text}” was hidden #{trick.description}. View raw shows everything in a message, " \
-          "and honest senders have no reason to hide text."
+      what, how_to_see = trick_explanation(trick)
+      outcome = if result.found_flags.none? { |red_flag| trick.flagged_by?(red_flag) } then how_to_see
+      elsif trick.kind != "reversed_name" && result.actions.any?(&:view_raw?) then "You looked closer and flagged it: well spotted."
+      else "You flagged it: well spotted."
       end
+      "#{what} #{outcome} Honest senders have no reason to hide or disguise anything."
     end
   end
 
@@ -500,9 +505,9 @@ module DebriefsHelper
         "You entered a password on the fake sign-in page at #{tab.host}. It just said “submitted”, but in a real attack Red now " \
           "has your password: they could read your email and send phish to your colleagues from your account."
       elsif tab.attachment
-        "You opened #{tab.file_name}. Nothing seemed to happen, but it wasn't a document: it was a program in disguise, and it started encrypting your files."
+        "You opened #{shown_file_name(tab.file_name)}. Nothing seemed to happen, but it wasn't a document: it was a program in disguise, and it started encrypting your files."
       else
-        "You ran #{tab.file_name}, downloaded from #{tab.host}. Nothing seemed to happen, but it was malware, and it started encrypting your files."
+        "You ran #{shown_file_name(tab.file_name)}, downloaded from #{tab.host}. Nothing seemed to happen, but it was malware, and it started encrypting your files."
       end
     end
 
@@ -514,9 +519,25 @@ module DebriefsHelper
         "You opened the fake sign-in page at #{tab.host}, but closed it without signing in. A close call: " \
           "spot it before you click next time, because some pages can do harm just by being visited."
       elsif tab.attachment
-        "You tried to open #{tab.file_name}, but cancelled when asked to run it. A close call: check the end of a file's name before you open it."
+        "You tried to open #{shown_file_name(tab.file_name)}, but cancelled when asked to run it. A close call: check the end of a file's name before you open it."
       else
-        "You started downloading #{tab.file_name} from #{tab.host}, but cancelled it. A close call."
+        "You started downloading #{shown_file_name(tab.file_name)} from #{tab.host}, but cancelled it. A close call."
+      end
+    end
+
+    # What a trick was, and how to see one like it.
+    def trick_explanation(trick)
+      case trick.kind
+      when "split_word"
+        [ "“#{trick.text}” had invisible characters inside it, which can hide a word from filters.", "View raw shows them." ]
+      when "lookalike_link"
+        [ "“#{trick.text}” had letters from another alphabet that look the same. The link really goes to #{trick.real}.",
+          "View raw shows a link's real address, and so does pointing at it in an email." ]
+      when "reversed_name"
+        [ "“#{trick.text}” was really a #{trick.real} file: a hidden character drew part of its name backwards.",
+          "File details show a file's real ending." ]
+      else
+        [ "“#{trick.text}” was hidden #{HIDING_PLACES.fetch(trick.kind)}.", "View raw shows everything in a message." ]
       end
     end
 
@@ -526,7 +547,7 @@ module DebriefsHelper
 
     def tab_label(tab)
       return "a page" unless tab
-      tab.attachment ? tab.file_name : (tab.host || "a page")
+      tab.attachment ? shown_file_name(tab.file_name) : (tab.host || "a page")
     end
 
   # --- Signals missions ---------------------------------------------------------------

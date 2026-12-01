@@ -224,8 +224,22 @@ The importer enforces these rules:
 - **Hidden text is always a red flag.** A phish can hide text in `<span class="style-a">` (the same
   colour as the background), `style-b` (too small to read) or `style-c` (a comment that's never shown). It
   must be plain text, a whole sentence of its own with a space after it, and quoted by a red flag.
-  Genuine messages can't hide text. Players find it with **Select all** or **View raw**, which are free
-  and on every message.
+  Players find it with **Select all** or **View raw**, which are free and on every message.
+- **So is anything disguised.** These are the only unusual characters allowed. Each needs its own red
+  flag, and like hidden text, they're only for phishes:
+  - `&#8203;` in `body_html` splits a word (`pass&#8203;word`), with a letter on each side. The red flag
+    quotes the whole word as `"pass\u200Bword"`, in double quotes. **View raw** shows it.
+  - Lookalike letters (`Content::Disguise::LOOKALIKES`) in a link's host, mixed with Latin ones and shown
+    in its text. Use entities in `body_html` (`l&#1072;rkhill.example`) and escapes in the link's `match`
+    (`"l\u0430rkhill.example"`). It's stored in Punycode (`xn--…`), which hovering and **View raw** show.
+    The red flag's anchor is the link.
+  - `\u202E` in malware's file name, in double quotes, draws the rest backwards:
+    `"invoice\u202Efdp.exe"` looks like `invoiceexe.pdf`. Every attachment's **File details** shows its
+    real ending. The red flag's anchor is the attachment.
+
+  Any other invisible character, unusual space or non-Latin letter is an error, and names are also checked
+  with any disguise off. Write these characters as escapes or entities, never as themselves, so a
+  reviewer can see them.
 - **Safe HTML only:** `p br strong em b i u ul ol li blockquote h3 h4 hr small`, `<a href>` and the
   spans above. No scripts, styles, images, comments or other attributes. In particular, **don't add `id` or `data-*`
   attributes**: the importer gives every paragraph-like element a neutral anchor (`p1`, `p2`…), every

@@ -72,8 +72,20 @@ module Content
       Node.new(value, file:, path: path + [ key.to_s ])
     end
 
-    # Fails unless text is fiction only: no real or unreserved URLs, addresses, host names or brands.
-    def check_fictional!(key, text)
+    # Fails unless text is fiction only: no real or unreserved URLs, addresses, host names or brands, and
+    # no characters that could disguise one (see Disguise), except those in allow.
+    def check_fictional!(key, text, allow: [])
+      check_characters!(key, text, allow:)
+      check_names_are_fictional!(key, text)
+    end
+
+    def check_characters!(key, text, allow: [])
+      unexpected = Disguise.unexpected_in(text, allow:)
+      error!("#{key} uses invisible, unusual or non-Latin characters: #{unexpected.join(", ")}") if unexpected.any?
+    end
+
+    # Only the names, for text taken out of a file, which can have its own control characters.
+    def check_names_are_fictional!(key, text)
       unreserved = ReservedNames.unreserved_names_in(text)
       error!("#{key} mentions names outside the reserved fictional set: #{unreserved.join(", ")}") if unreserved.any?
       text

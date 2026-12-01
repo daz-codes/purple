@@ -47,6 +47,60 @@ class Content::MessageBodyTest < ActiveSupport::TestCase
     end
   end
 
+  test "an invisible character can split a word, and is marked so the source can draw it" do
+    html = Content::MessageBody.new("<p>Hi. Confirm your pass\u200Bword. <b>Pass\u200Bcode</b> too.</p>").html
+    body = Nokogiri::HTML5.fragment(html)
+
+    assert_equal [ "\u200B" ] * 2, body.css("span.#{Message::Trick::MARKER}").map(&:text)
+    assert_equal [ "Hi.", "Confirm your pass\u200Bword.", "Pass\u200Bcode too." ], body.css(".sentence").map(&:text)
+    assert_equal html, Content::MessageBody.new("<p>Hi. Confirm your pass&#8203;word. <b>Pass&#x200B;code</b> too.</p>").html
+  end
+
+  test "rejects every other invisible, unusual or non-Latin character" do
+    {
+      "<p>Wait.\u200B Now.</p>" => /only split a word/,
+      "<p>pass\u200B word</p>" => /only split a word/,
+      "<p>\u200Bpassword</p>" => /only split a word/,
+      "<p>pass\u200B\u200Bword</p>" => /only split a word/,
+      "<p>pass\u200B<b>word</b></p>" => /only split a word/,
+      "<p>one&nbsp; two</p>" => /not allowed: U\+00A0/,
+      "<p>one&shy;two</p>" => /not allowed: U\+00AD/,
+      "<p>file\u202Efdp.exe</p>" => /not allowed: U\+202E/,
+      "<p>p\u0430ssword</p>" => /not allowed: U\+0430/,
+      %(<p><span class="style-a">pass\u200Bword</span></p>) => /not allowed: U\+200B/,
+      %(<p><a href="https://x.example/">pass\u200Bword</a></p>) => /not allowed: U\+200B/,
+      "<p>Use Pay\u200BPal</p>" => /PayPal/
+    }.each do |html, error|
+      assert_raises(Content::MessageBody::Invalid, html.dump, match: error) { Content::MessageBody.new(html) }
+    end
+  end
+
+  test "a lookalike address is stored as it really is, and shown as it looks" do
+    link = Content::MessageBody.new(%(<p><a href="https://l\u0430rkhill.example/pay?x=1">https://l\u0430rkhill.example/pay</a></p>)).links.sole
+
+    assert_equal [ "https://xn--lrkhill-2fg.example/pay?x=1", "https://l\u0430rkhill.example/pay" ], [ link.href, link.text ]
+  end
+
+  test "rejects a lookalike address anywhere it couldn't be checked" do
+    link = ->(href, text = "l\u0430rkhill.example") { %(<p><a href="#{href}">#{text}</a></p>) }
+    {
+      link.("https://l\u0430rkhill.example/", "Pay now") => /must show that address/,
+      link.("https://l\u0430rkhill.example/", "l\u0430rkhill.example f\u043Er you") => /must show that address/,
+      link.("https://larkhill.example/") => /address must have them too/,
+      link.("https://larkhill.example/p\u0430y") => /only be in its host/,
+      link.("https://me@l\u0430rkhill.example/") => /only be in its host/,
+      link.("https://L\u0430rkhill.example/") => /only be in its host/,
+      link.("https://l\u03B1rkhill.example/") => /address must have them too/,
+      link.("https://l\u03B1rkhill.example/", "Pay now") => /reserved fictional domain/,
+      link.("https://\u0430\u0441\u0435.example/", "\u0430\u0441\u0435.example") => /mixed with Latin letters/,
+      link.("https://xn--lrkhill-2fg.example/") => /not in Punycode/,
+      link.("https://larkhill.ex\u0430mple/", "larkhill.ex\u0430mple") => /reserved fictional domain/,
+      link.("https://p\u0430ypal.example/", "p\u0430ypal.example") => /paypal/i
+    }.each do |html, error|
+      assert_raises(Content::MessageBody::Invalid, html.dump, match: error) { Content::MessageBody.new(html) }
+    end
+  end
+
   test "assigns neutral anchors to every paragraph, list item and link" do
     result = Content::MessageBody.new(BODY)
 
