@@ -23,7 +23,7 @@
                 </span>
               </span>
               <span class="block text-xs text-ink-muted"><%= channel_label(message) %></span>
-              <span class="block truncate text-sm <%= unread ? "font-semibold" : "text-ink-muted" %>"><%= strip_tags(message.body_html).squish %></span>
+              <span class="block truncate text-sm <%= unread ? "font-semibold" : "text-ink-muted" %>"><%= message.preview %></span>
             </span>
             <% if unread %><span class="size-2.5 shrink-0 rounded-full bg-blue-team" aria-hidden="true"></span><% end %>
           <% end %>

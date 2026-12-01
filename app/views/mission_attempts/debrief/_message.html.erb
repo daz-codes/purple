@@ -34,6 +34,13 @@
     <% if (answer = debrief_answer_source(result)) %>
       <p class="text-sm text-purple-team" data-testid="debrief-answer-source"><%= answer %></p>
     <% end %>
+    <% if (hidden = debrief_hidden_text(result)).any? %>
+      <div class="space-y-1" data-testid="debrief-hidden-text">
+        <% hidden.each do |sentence| %>
+          <p>👀 <%= sentence %></p>
+        <% end %>
+      </div>
+    <% end %>
     <% if (checks = debrief_checks(result)).any? %>
       <div class="space-y-1 text-sm" data-testid="debrief-checks">
         <% checks.each do |sentence| %>

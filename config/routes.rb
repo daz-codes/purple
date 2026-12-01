@@ -51,6 +51,7 @@ Rails.application.routes.draw do
         scope module: :messages do
           resource :reading, only: :create
           resource :headers, only: :create
+          resource :source, only: %i[ create destroy ]
           resource :verification, only: :create
           resource :call_back, only: :create
           resources :bookmarks, param: :key, only: [] do

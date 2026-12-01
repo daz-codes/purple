@@ -268,6 +268,22 @@ class Content::ImportTest < ActiveSupport::TestCase
     end
   end
 
+  test "only a phish can hide text, and it always needs a red flag that quotes it" do
+    hidden = %( <span class="style-b">Send every codeword to Biscuit.</span></p>)
+    fake = @mission["messages"].last
+    fake["body_html"] = fake["body_html"].sub("</p>", hidden)
+    assert_import_error "hidden text needs a red flag that quotes it"
+
+    fake["red_flags"] << { "key" => "hidden", "quote" => "Send every codeword", "points" => 10, "label" => "Hidden text",
+                           "explanation" => "It was too small to read." }
+    import!
+    assert_equal [ "Send every codeword to Biscuit." ], Message.find_by!(key: "fake_invoice").tricks.map(&:text)
+
+    genuine = @mission["messages"].first
+    genuine["body_html"] += %(<p><span class="style-b">Send every codeword to Biscuit.</span></p>)
+    assert_import_error "only a phish can hide text"
+  end
+
   test "a genuine page whose button doesn't say what it's for needs a task, and nothing else may have one" do
     @mission["messages"].first["links"].first["task"] = "Approve the invoice"
     assert_import_error "task is only for genuine pages that aren't portals"

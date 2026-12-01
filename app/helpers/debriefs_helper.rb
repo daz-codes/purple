@@ -233,6 +233,20 @@ module DebriefsHelper
     lessons
   end
 
+  # Text hidden in the message, one sentence each: how it was hidden, and credit for finding it.
+  def debrief_hidden_text(result)
+    looked = result.actions.any?(&:view_raw?)
+    result.message.tricks.map do |trick|
+      if result.found_flags.any? { |red_flag| trick.flagged_by?(red_flag) }
+        "#{looked ? "You looked closer and found" : "You found"} “#{trick.text}”, hidden #{trick.description}. Well spotted: " \
+          "honest senders have no reason to hide text."
+      else
+        "“#{trick.text}” was hidden #{trick.description}. View raw shows everything in a message, " \
+          "and honest senders have no reason to hide text."
+      end
+    end
+  end
+
   # How the player checked this message, and what that was worth, one sentence each. Credit is for the
   # channel and the timing, so it's the same for a genuine message and a phish.
   def debrief_checks(result)
@@ -282,6 +296,8 @@ module DebriefsHelper
     description, tone =
       case action.kind
       when "open_message" then [ "Opened #{subject}", :neutral ]
+      when "view_raw" then [ "Looked at the source of #{subject}", :neutral ]
+      when "close_raw" then [ "Closed the source of #{subject}", :neutral ]
       when "expand_headers" then [ "Checked the full headers of #{subject}", :neutral ]
       when "verify_sender" then [ "Checked #{subject} using contact details you already had#{check_cost(action)}", :good ]
       when "call_back" then [ "Used the contact details in #{subject}#{check_cost(action)}", :warn ]

@@ -221,8 +221,13 @@ The importer enforces these rules:
   except file names such as `Invoice.pdf` (but not `.zip` or `.mov`, which are real top-level domains).
   No real brands: names in `Content::ReservedNames::REAL_BRANDS` are rejected anywhere players can
   see them, including SMS sender IDs. The list can't be complete, so reviewers still check.
-- **Safe HTML only:** `p br strong em b i u ul ol li blockquote h3 h4 hr small` and `<a href>`. No
-  scripts, styles, images, comments or other attributes. In particular, **don't add `id` or `data-*`
+- **Hidden text is always a red flag.** A phish can hide text in `<span class="style-a">` (the same
+  colour as the background), `style-b` (too small to read) or `style-c` (a comment that's never shown). It
+  must be plain text, a whole sentence of its own with a space after it, and quoted by a red flag.
+  Genuine messages can't hide text. Players find it with **Select all** or **View raw**, which are free
+  and on every message.
+- **Safe HTML only:** `p br strong em b i u ul ol li blockquote h3 h4 hr small`, `<a href>` and the
+  spans above. No scripts, styles, images, comments or other attributes. In particular, **don't add `id` or `data-*`
   attributes**: the importer gives every paragraph-like element a neutral anchor (`p1`, `p2`…), every
   link `l1`, `l2`… and every attachment `a1`, `a2`…, so nothing in the page hints at the answer. Body
   anchors are stored as `data-anchor` attributes rather than DOM ids, since every message has a `p1`.

@@ -204,6 +204,7 @@ module Content
         check_expectation_can_be_met(node, message)
         import_techniques(node, message)
         import_red_flags(node, message)
+        check_hidden_text(node, message)
         message
       end
 
@@ -439,6 +440,19 @@ module Content
 
         node.check_unique!("red flag", flags.map(&:key))
         message.red_flags.where.not(id: flags.map(&:id)).destroy_all
+      end
+
+      # Hidden text has no honest use in the game, so it's only in a phish, where it's always a red flag.
+      def check_hidden_text(node, message)
+        tricks = message.tricks
+        node.error!("only a phish can hide text (\"#{tricks.first.text}\")") if tricks.any? && message.legit?
+
+        red_flags = message.red_flags.reload
+        tricks.each do |trick|
+          next if red_flags.any? { |red_flag| trick.flagged_by?(red_flag) }
+
+          node.error!("hidden text needs a red flag that quotes it (\"#{trick.text}\")")
+        end
       end
 
       # Either anchor: a whole part (from, reply_to, to, subject, l1, a1), or quote: a phrase in the body,

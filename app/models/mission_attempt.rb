@@ -1,5 +1,5 @@
 # A player's run through a mission. Created on the server with a random token. The player acts on it
-# through the methods its concerns add: read, expand_headers, call_back, verify_sender,
+# through the methods its concerns add: read, expand_headers, view_raw, close_raw, call_back, verify_sender,
 # open_bookmark, flag, save_note, send_reply
 # (including asking why), share_details, visit, open_attachment, close_tab, use_portal,
 # submit_credentials, run_download, report, archive, use_hint and stand_down; in a signals mission,
@@ -17,7 +17,7 @@ class MissionAttempt < ApplicationRecord
   # so on. The message is shown to the player.
   class Rejected < StandardError; end
 
-  include Timed, Logged, Identified, Inbox, Reading, HeaderExpandable, Verifiable, Flaggable, Notable, Replyable,
+  include Timed, Logged, Identified, Inbox, Reading, HeaderExpandable, Sourced, Verifiable, Flaggable, Notable, Replyable,
     Sharing, Hintable, Browsing, Portals, Compromisable, Reportable, Archivable, Decoding, Finishable
 
   enum :status, { open: "open", completed: "completed", stood_down: "stood_down", timed_out: "timed_out" }, validate: true
