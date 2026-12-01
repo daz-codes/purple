@@ -74,7 +74,7 @@ Free-form Red campaigns, multiplayer, AI-generated attacks, organisations and te
 2. **Fake links never navigate.** On import, every `<a>` becomes `<span data-controller="fake-link" data-link-key="l3" data-display-url="…" data-actual-url="…">`. No real `href` ever reaches the browser. Clicking POSTs the link key to the server, which decides what the in-game browser shows. The actual URL is visible on hover (as in real life), but **whether a link is legit, and which task it completes, is never sent to the client**.
 3. **Neutral ids.** The importer assigns ids to *every* paragraph, link and attachment (`p1`, `l1`, `a1`…), so flaggable elements don't stand out. Authors reference these ids, and descriptive ids like `flag-urgency` are rejected.
 4. **Fiction only.** Content uses reserved domains (`example.com`, `.example`, `.test`, `.invalid`) and invented companies. No real brands, logos or domains. The importer rejects any URL outside the reserved set.
-5. **Mock login pages never collect anything real.** The lookalike page's "password" field is a game control: the server records only that it was submitted and never stores what was typed. Display a warning in the field placeholder ("Never enter a real password").
+5. **Mock login pages never collect anything real.** They have no text box: the password is the persona's generated, fictional one, picked as a chip (phase 2's P2).
 6. Strict Content Security Policy with nonces, `frame-ancestors 'none'`, `force_ssl`, and secure cookie flags.
 7. Rate limiting (Rails 8 `rate_limit`) on sessions, registrations, password resets and game actions.
 8. **Anti-cheat:** a mission attempt is created server-side with a random token. Actions must reference an open attempt owned by the current user. Each user gets XP only for their first completed attempt per mission. Time is measured server-side, and actions on a finished or expired attempt are rejected.
@@ -495,8 +495,8 @@ do they need this?" rather than "never share".
 - Security questions are **in-world** ("Name of the Larkhill office dog?", "Your first desk at
   Larkhill?"), never the real-life kind (a first pet, a mother's maiden name), so nobody is nudged to
   think about their real answers.
-- There is **no password on the card**. Signing in to a mock page still records only *that* a password was
-  submitted (rule 5).
+- **The card has a password**, generated and fictional (phase 2's P2 added it; M7b had none). Sign-in
+  pages take it by picking its chip, so there's no password box to type into (rule 5).
 - The card stays open in a side panel next to a **staff directory** (the colleagues and suppliers the
   player can check with, and how: "IT service desk: ext 4400, or the IT portal"). Both are keyboard and
   screen-reader reachable, and on the phone layout too. Looking things up is part of the job, and the

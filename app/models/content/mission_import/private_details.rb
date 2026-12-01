@@ -32,6 +32,8 @@ class Content::MissionImport
       # - a genuine message can only ask for a secret (or the MFA code) on its portal page, never by
       #   reply, so "secrets go into the system, never into a message" is always true;
       # - each way of asking offers somewhere to answer: replies (with the "Send details" box) or a page;
+      # - every sign-in page asks for the password, so a mission with one needs a persona, and no message
+      #   lists the password among its needs;
       # - a message that asks for details by reply offers "Why do you need this?" (outcome ask_why);
       # - within the mission, every internal detail a phish wants is needed by a genuine message, and the
       #   other way round, so being asked for one never says who's asking.
@@ -42,6 +44,11 @@ class Content::MissionImport
 
         @messages.each do |message|
           node = message_node(message)
+          if message.links.any?(&:sign_in_page?) && @mission.persona.blank?
+            node.error!("has a sign-in page, so the mission needs a persona (with a password to sign in with)")
+          end
+          node.error!("every sign-in page asks for the password already: leave it out of needs") if "password".in?(message.needs)
+
           asks = message.needs + message.wants
           asks.each do |key|
             detail = catalogue[key] or node.error!("unknown detail \"#{key}\" (known: #{catalogue.keys.sort.join(", ")})")

@@ -91,11 +91,14 @@ class MissionAttempt::Tab
   end
 
   # The details the page asks for, as labelled fields each filled by picking a chip: what a genuine
-  # message needs, or what a phish wants. Only shown on the page the player chose to open.
+  # message needs, or what a phish wants. A sign-in page always asks for the password, first. Only
+  # shown on the page the player chose to open.
   def fields
     return [] unless link&.form?
 
-    (message.phish? ? message.wants : message.needs).filter_map { |key| message.mission.detail(key) }
+    keys = message.phish? ? message.wants : message.needs
+    keys = [ "password", *keys ].uniq if link.sign_in_page?
+    keys.filter_map { |key| message.mission.detail(key) }
   end
 
   # The label on the page's button, if it has one.

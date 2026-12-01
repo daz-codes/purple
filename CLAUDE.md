@@ -93,9 +93,9 @@ Rails connects over the default socket, so that doesn't matter for the app.
    descriptive ids are rejected.
 4. **Fiction only:** reserved domains (`example.com`, `.example`, `.test`, `.invalid`) and invented
    companies. The importer rejects any other URL. No real brands.
-5. Mock login pages never collect anything: the server records only *that* a password was submitted,
-   never what was typed. Placeholder: "Never enter a real password". Private details (M7b) are shared
-   only by picking chips of the player's generated persona values and saved notes, posted as chip ids:
+5. Mock login pages never collect anything real: they have no text box. The password is the persona's
+   generated, fictional one, picked as a chip like any other detail, and every sign-in page insists on it,
+   genuine or not. Private details (M7b) are shared only by picking chips of the player's generated persona values and saved notes, posted as chip ids:
    there is no free-text field anywhere in play, except Phase 2 lab inputs such as a signals flag
    (`docs/PLAN-phase-2.md` §3): warned, capped at 200 characters with control characters stripped,
    filtered from the logs, and always rendered escaped.

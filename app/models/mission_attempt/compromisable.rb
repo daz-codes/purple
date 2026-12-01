@@ -6,14 +6,15 @@
 # Nothing in the mission says which it was: a sign-in page carries on to a plain confirmation, as real
 # phishing kits do, and an opened file simply closes. The damage is revealed in the debrief.
 #
-# Mock sign-in pages never collect anything: the form's fields have no names, so nothing typed is
-# ever sent. The server only records that the button was pressed.
+# Sign-in pages have no text box: the password is the persona's made-up one, picked as a chip like any
+# other detail. Every sign-in page insists on it, genuine or not, so trying the wrong thing first
+# says nothing about the page.
 module MissionAttempt::Compromisable
   extend ActiveSupport::Concern
 
   COMPROMISING_KINDS = %w[ submit_credentials run_download ].freeze
 
-  # details: chips picked for any other fields the page asks for (a memorable word, a staff number).
+  # details: chips picked for the page's fields: the password, and anything else it asks for.
   def submit_credentials(details: [])
     press_button "sign_in", "There's no sign-in page open.", details:
   end

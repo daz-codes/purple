@@ -171,7 +171,9 @@ game enforces them from phase 2's P1, and until then everything published is ope
   extension or a portal, never an email address.
 - **Private details:** a genuine message can say what it `needs: [staff_number]` and a phish what it
   `wants:`. Card details are `name`, `role` (public), `staff_number`, `extension` (internal),
-  `memorable_word`, `security_answer` (secret) and `mfa_code` (never). A message can also hold details to
+  `memorable_word`, `security_answer` (secret), and `password` and `mfa_code` (never). Every sign-in page
+  asks for the password already, so never list it under `needs`; a mission with a sign-in page needs a
+  `persona`. A message can also hold details to
   learn, quoted like a red flag: `details: [{ key: payment_codeword, label: "Payment codeword", quote:
   "BLUEBELL", sensitivity: secret, red_use: "approve fake invoices as you" }]`. A `portal`
   or `sign_in` page asks for what its message needs (genuine) or wants (a phish), in the same fields.

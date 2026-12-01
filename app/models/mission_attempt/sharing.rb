@@ -84,7 +84,7 @@ module MissionAttempt::Sharing
     def persona_chips
       return [] unless persona.present?
 
-      values = { "name" => persona.name, "role" => persona.role }.merge(persona_details)
+      values = { "name" => persona.name, "role" => persona.role }.merge(persona.details)
       Mission::Detail::CARD.filter_map do |detail|
         MissionAttempt::Chip.new(id: detail.key, label: detail.label, value: values[detail.key], detail:) if values[detail.key]
       end

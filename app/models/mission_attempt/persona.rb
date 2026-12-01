@@ -1,6 +1,6 @@
 # Who the player is for one attempt: the mission's name and role, and the private details generated for
-# this attempt (staff number, desk extension, memorable word, and the answer to the mission's in-world
-# security question). They're the player's own, so all of it is shown; nothing here says how sensitive
+# this attempt (staff number, desk extension, memorable word, the answer to the mission's in-world
+# security question, and a password). They're the player's own, so all of it is shown; nothing here says how sensitive
 # a detail is or who may have it.
 #
 #   attempt.persona.staff_number # => "LH-48213"
@@ -8,7 +8,7 @@
 # The values come from MissionAttempt::Persona.generate, seeded from the attempt token, and are stored on
 # the attempt, so changing the word lists later can't rewrite an old attempt.
 class MissionAttempt::Persona
-  DETAILS = %w[ staff_number extension memorable_word security_answer ].freeze
+  DETAILS = %w[ staff_number extension memorable_word security_answer password ].freeze
 
   # Fictional, everyday words: nothing that could be someone's real memorable word by design, and no
   # brands. test/models/mission_attempt/identified_test.rb checks them against the fiction rules.
@@ -27,7 +27,9 @@ class MissionAttempt::Persona
       "staff_number" => "#{prefix}-#{random.rand(10_000..99_999)}",
       "extension" => random.rand(2000..3999).to_s,
       "memorable_word" => "#{ADJECTIVES.sample(random:)} #{NOUNS.sample(random:)}",
-      "security_answer" => NAMES.sample(random:)
+      "security_answer" => NAMES.sample(random:),
+      # Last, so adding it left every other value a token gives unchanged.
+      "password" => "#{NOUNS.sample(random:).capitalize}-#{ADJECTIVES.sample(random:).capitalize}-#{random.rand(10..99)}"
     }
   end
 
@@ -39,6 +41,8 @@ class MissionAttempt::Persona
   def present?
     @profile.present?
   end
+
+  attr_reader :details
 
   def name = @profile["name"]
   def role = @profile["role"]

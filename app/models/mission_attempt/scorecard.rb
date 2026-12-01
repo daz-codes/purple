@@ -18,7 +18,8 @@
 #   message. Sharing a detail it didn't need is oversharing: -5 for an internal detail, -15 for a
 #   secret (a secret sent in a message always counts as overshared). Giving a phish anything above
 #   public costs -20 per internal detail and -50 per secret or MFA code, at most -50 in all, and counts
-#   as a compromise. The MFA code anywhere but the sign-in page that asked for it is a compromise too.
+#   as a compromise. So is the password or MFA code given to a genuine message anywhere but the sign-in
+#   page that asked for it. (The password is asked for by every sign-in page, so no message lists it.)
 #
 # Clearing the inbox in timed mode earns a speed bonus: 20 points for each full 5 minutes under the
 # mission's target time, times the share of messages handled as expected (phishes reported, genuine
@@ -90,14 +91,26 @@ class MissionAttempt::Scorecard
 
     def needs_met? = !needed_details_at_seconds.nil?
 
-    # A share this message needed, through a channel it may take: secrets and the MFA code only on a page.
+    # A share this message needed, through a channel it may take: secrets, the password and
+    # the MFA code only on a page.
     def needed?(share)
+      return password_for_sign_in?(share) if share["detail"] == "password"
+
       share["detail"].in?(message.needs) && (share["via"] == "page" || !page_only?(share))
+    end
+
+    # The password put into this message's own sign-in page. If a content re-import has removed the link
+    # it was on, the player gets the benefit of the doubt.
+    def password_for_sign_in?(share)
+      return false unless share["via"] == "page"
+
+      link = message.link(share.dig("page", "link"))
+      link.nil? || link.sign_in_page?
     end
 
     # What a phish was given that's above public: falling for it.
     def leaks
-      return mfa_misuses unless phish?
+      return sign_in_misuses unless phish?
 
       shares.select { |share| share["sensitivity"].in?(%w[ internal secret never ]) }
     end
@@ -109,8 +122,8 @@ class MissionAttempt::Scorecard
       shares.select { |share| share["sensitivity"].in?(%w[ internal secret ]) && !needed?(share) }
     end
 
-    # The MFA code given to a genuine message anywhere but the sign-in page that asked for it.
-    def mfa_misuses
+    # The password or MFA code given to a genuine message anywhere but the sign-in page that asked for it.
+    def sign_in_misuses
       shares.select { |share| share["sensitivity"] == "never" && !needed?(share) }
     end
 
@@ -123,7 +136,7 @@ class MissionAttempt::Scorecard
 
         [ leaks.sum { |share| Mission::Detail::LEAK_POINTS.fetch(share["sensitivity"]) }, COMPROMISED ].max
       else
-        overshares.sum { |share| Mission::Detail::OVERSHARE_POINTS.fetch(share["sensitivity"]) } + (mfa_misuses.any? ? COMPROMISED : 0)
+        overshares.sum { |share| Mission::Detail::OVERSHARE_POINTS.fetch(share["sensitivity"]) } + (sign_in_misuses.any? ? COMPROMISED : 0)
       end
     end
 
@@ -334,7 +347,7 @@ class MissionAttempt::Scorecard
         .reject { |tab| compromises.any? { |compromise| compromise.same_page?(tab) } }
 
       shares = MissionAttempt::Sharing.shares(actions).flat_map do |action|
-        action.result["shared"].map { |shared| shared.merge("via" => action.result["via"], "at" => action.at_seconds) }
+        action.result["shared"].map { |shared| shared.merge("via" => action.result["via"], "page" => action.result["page"], "at" => action.at_seconds) }
       end
 
       MessageResult.new(message:, actions:, compromises:, near_misses:, flags: MissionAttempt::Flaggable.standing(actions),

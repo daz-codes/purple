@@ -147,8 +147,8 @@ module DebriefsHelper
             "(#{debrief_points(Mission::Detail::OVERSHARE_POINTS.fetch(share["sensitivity"]))}). Only give what's asked for and needed."
         end
       end
-      if result.mfa_misuses.any?
-        sentences << "You gave your MFA code to something other than the sign-in page that asked for it. Nobody else ever needs it " \
+      if result.sign_in_misuses.any?
+        sentences << "You gave your #{shared_labels(result.sign_in_misuses)} to something other than the sign-in page that asked for it. Nothing and nobody else ever needs that " \
           "(#{debrief_points(MissionAttempt::Scorecard::COMPROMISED)})."
       end
     end
@@ -385,7 +385,7 @@ module DebriefsHelper
     end
 
     def shared_labels(shares)
-      shares.map { |share| share["label"].downcase }.uniq.to_sentence
+      shares.map { |share| share["label"].sub(/\A[A-Z](?=[a-z])/, &:downcase) }.uniq.to_sentence
     end
 
     def done_sentence(result)

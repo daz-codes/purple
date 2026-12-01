@@ -1,4 +1,4 @@
-# One private detail the player can hand over: on their persona card (staff number, memorable word…),
+# One private detail the player can hand over: on their persona card (staff number, password…),
 # the live MFA code, or something learned from a message (a payment codeword quoted in its text).
 #
 # SECRET: a detail's sensitivity, and whether a message needs or wants it, are answers. They stay on
@@ -8,7 +8,7 @@
 #   public:   anyone may have it (name, role)
 #   internal: genuine colleagues and systems that need it, by reply or on a portal
 #   secret:   only the genuine system that needs it, on its portal page; never in a message
-#   never:    nobody, except the sign-in page that asked for it (the MFA code)
+#   never:    nobody, except the genuine sign-in page that asked for it (the password and the MFA code)
 class Mission::Detail
   SENSITIVITIES = %w[ public internal secret never ].freeze
 
@@ -32,6 +32,7 @@ class Mission::Detail
     [ "extension", "Desk extension", "internal", "call colleagues as if from your desk, and sound like an insider" ],
     [ "memorable_word", "Memorable word", "secret", "pass the IT phone line's security check as you and have your password reset" ],
     [ "security_answer", "Security answer", "secret", "answer your account's security question and take it over" ],
+    [ "password", "Password", "never", "sign in as you, read your email, and send phish to your colleagues from your account" ],
     [ "mfa_code", "MFA code", "never", "sign in as you, straight past your second factor" ]
   ].map { |key, label, sensitivity, red_use| new(key:, label:, sensitivity:, red_use:) }.freeze
 
@@ -59,7 +60,7 @@ class Mission::Detail
     sensitivity != "public"
   end
 
-  # Secrets and the MFA code only ever belong on a genuine page that asks for them, never in a message.
+  # Secrets, the password and the MFA code only ever belong on a genuine page that asks for them, never in a message.
   def page_only?
     sensitivity.in?(%w[ secret never ])
   end

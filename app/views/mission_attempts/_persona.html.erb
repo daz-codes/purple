@@ -9,7 +9,8 @@
     <p class="mt-1 text-sm"><span class="font-semibold"><%= persona.name %></span>, <%= persona.role %></p>
     <dl class="mt-3 space-y-1 text-sm">
       <% [ [ "Staff number", persona.staff_number, "persona-staff-number" ], [ "Desk extension", persona.extension, nil ],
-           [ "Memorable word", persona.memorable_word, "persona-memorable-word" ], [ persona.security_question, persona.security_answer, nil ] ].each do |label, value, testid| %>
+           [ "Memorable word", persona.memorable_word, "persona-memorable-word" ], [ persona.security_question, persona.security_answer, nil ],
+           [ "Password", persona.password, "persona-password" ] ].each do |label, value, testid| %>
         <div class="flex flex-wrap items-baseline justify-between gap-x-3">
           <dt class="text-ink-muted"><%= label %></dt>
           <dd class="whitespace-nowrap font-mono" <%= tag.attributes(data: { testid: }) if testid %>><%= value %></dd>

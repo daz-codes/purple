@@ -21,7 +21,8 @@ class MissionBrowserTest < ApplicationSystemTestCase
 
     within("dialog") do
       assert_selector "[data-testid=address-bar]", text: "https://larkhill-portal.example.net/login"
-      assert_selector "input[placeholder='Never enter a real password']"
+      assert_no_selector "input[type=password], input[type=email], input[type=text]"
+      assert_selector "label", text: "Password"
       assert_no_answers
       click_on "Close tab"
     end
@@ -32,12 +33,14 @@ class MissionBrowserTest < ApplicationSystemTestCase
     within("#mission_reader") { find(".fake-link", text: "Pay now").click }
 
     within("dialog") do
-      fill_in "Password on this page", with: "not-a-real-password"
+      click_on "Sign in"
+      assert_text "Pick your password to sign in."
+      pick_password
       click_on "Sign in"
       assert_text "that's been submitted"
     end
     assert_no_selector "[role=alert]"
-    assert_not_includes MissionAttempt.sole.attempt_actions.to_json, "not-a-real-password"
+    assert MissionAttempt.sole.scorecard.message_result_for("fake_invoice").compromised?
     assert_no_answers
 
     within("dialog") { click_on "Close tab" }
@@ -68,6 +71,10 @@ class MissionBrowserTest < ApplicationSystemTestCase
   end
 
   private
+    def pick_password
+      select "Password: #{MissionAttempt.sole.persona.password}", from: "Password"
+    end
+
     # Signs in on the page a message's link opens, returning what the page said before and after,
     # without its host name.
     def sign_in_through(subject, link, host)
@@ -82,6 +89,7 @@ class MissionBrowserTest < ApplicationSystemTestCase
       before = page_text.call
       assert_no_answers
       within("dialog") do
+        pick_password
         click_on "Sign in"
         assert_text "that's been submitted"
       end

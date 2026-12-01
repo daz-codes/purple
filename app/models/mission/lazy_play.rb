@@ -111,13 +111,14 @@ class Mission::LazyPlay
     def share(message, given)
       return [] if given.empty?
 
-      via = if message.links.any?(&:form?) then "page"
+      form = message.links.find(&:form?)
+      via = if form then "page"
       elsif message.replies.any? then "reply"
       end
       return [] unless via
 
       shared = given.map { |detail| { "chip" => detail.key, "label" => detail.label, "detail" => detail.key, "sensitivity" => detail.sensitivity } }
-      [ action("share_details", message, result: { "via" => via, "shared" => shared }) ]
+      [ action("share_details", message, result: { "via" => via, "page" => ({ "link" => form.key } if form), "shared" => shared }.compact) ]
     end
 
     def details

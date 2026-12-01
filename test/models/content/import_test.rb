@@ -107,9 +107,20 @@ class Content::ImportTest < ActiveSupport::TestCase
   end
 
   test "a mission without a persona or directory imports with neither" do
+    @mission.delete("persona")
+    @mission["messages"].last["links"].first.merge!("landing" => "portal", "action" => "Approve invoice")
     import!
 
     assert_equal [ {}, [] ], Mission.find_by!(slug: "month-end").then { |mission| [ mission.persona, mission.directory ] }
+  end
+
+  test "a mission with a sign-in page needs a persona, whose password no message lists as a need" do
+    @mission["messages"].first["needs"] = %w[ password ]
+    assert_import_error "leave it out of needs"
+
+    @mission["messages"].first.delete("needs")
+    @mission.delete("persona")
+    assert_import_error "has a sign-in page, so the mission needs a persona"
   end
 
   test "persona rules: a short capital prefix, a real question, fiction only" do
@@ -879,6 +890,8 @@ class Content::ImportTest < ActiveSupport::TestCase
       {
         "slug" => "month-end", "title" => "Month-end", "kind" => "inbox", "difficulty" => "beginner",
         "par_minutes" => 10, "briefing" => "It's month-end.", "learning_summary" => "Check links.",
+        "persona" => { "name" => "Robin Ashby", "role" => "Accounts clerk", "staff_prefix" => "LH",
+                       "security_question" => "Name of the office dog?" },
         "messages" => [
           { "key" => "real_invoice", "channel" => "email", "legit" => true, "expects" => "act", "points" => 40,
             "urgent_within_minutes" => 10, "from_name" => "Tidemark",

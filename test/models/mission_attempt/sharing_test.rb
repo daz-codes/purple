@@ -12,7 +12,7 @@ class MissionAttempt::SharingTest < ActiveSupport::TestCase
   end
 
   test "chips are the persona card's details (not the MFA code until a page asks for one) and the player's notes" do
-    assert_equal %w[ name role staff_number extension memorable_word security_answer ], @attempt.chips.map(&:id)
+    assert_equal %w[ name role staff_number extension memorable_word security_answer password ], @attempt.chips.map(&:id)
     assert_equal @attempt.persona.staff_number, @attempt.chips.find { |chip| chip.id == "staff_number" }.value
 
     @attempt.save_note(messages(:newsletter), "p1s1")
@@ -47,6 +47,18 @@ class MissionAttempt::SharingTest < ActiveSupport::TestCase
     assert @attempt.scorecard.message_result_for("real_invoice").needs_met?
   end
 
+  test "the password put into a genuine portal, or sent in a message, is a compromise" do
+    @attempt.visit(links(:real_invoice_link))
+    @attempt.use_portal(details: %w[ password ])
+    @attempt.share_details(messages(:newsletter), %w[ password ])
+
+    %w[ real_invoice newsletter ].each do |key|
+      result = @attempt.scorecard.message_result_for(key)
+      assert result.compromised?, key
+      assert_equal MissionAttempt::Scorecard::COMPROMISED, result.detail_points
+    end
+  end
+
   test "a page takes no more chips than it has fields" do
     @attempt.visit(links(:real_invoice_link))
 
@@ -58,11 +70,11 @@ class MissionAttempt::SharingTest < ActiveSupport::TestCase
     assert_nil @attempt.mfa_code
 
     @attempt.visit(links(:fake_invoice_link))
-    assert_equal %w[ staff_number mfa_code ], @attempt.current_tab.fields.map(&:key)
+    assert_equal %w[ password staff_number mfa_code ], @attempt.current_tab.fields.map(&:key)
     assert_match(/\A\d{6}\z/, @attempt.mfa_code)
     assert_includes @attempt.chips.map(&:id), "mfa_code"
 
-    @attempt.submit_credentials(details: %w[ mfa_code ])
+    @attempt.submit_credentials(details: %w[ password mfa_code ])
     assert @attempt.scorecard.message_result_for("fake_invoice").compromised?
   end
 end

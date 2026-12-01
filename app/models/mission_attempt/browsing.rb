@@ -71,6 +71,7 @@ module MissionAttempt::Browsing
     def press_button(landing, otherwise, details: [])
       acting_on do
         tab = current_tab_showing!(landing, otherwise)
+        reject "Pick your password to sign in." if landing == "sign_in" && Array(details).map(&:to_s).exclude?("password")
         share_on_page(tab, details)
         record tab.press_kind, message: tab.message, result: tab.source
       end

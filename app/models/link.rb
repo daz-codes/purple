@@ -41,6 +41,10 @@ class Link < ApplicationRecord
     landing_template.in?(FORM_TEMPLATES)
   end
 
+  def sign_in_page?
+    landing_template == "sign_in"
+  end
+
   # The label on its page's button, if it has one.
   def button
     portal_action || BUTTONS[landing_template]

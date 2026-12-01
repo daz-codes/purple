@@ -21,13 +21,15 @@ class MissionAttempt::PortalsTest < ActiveSupport::TestCase
     @attempt.visit(links(:real_invoice_link).reload)
     assert_raises(MissionAttempt::Rejected, match: /nothing to do/) { @attempt.use_portal }
 
-    @attempt.submit_credentials
+    @attempt.submit_credentials(details: %w[ password ])
 
     assert @attempt.current_tab.submitted?, "the page carries on just as a lookalike does"
     assert @attempt.used_portal?(messages(:real_invoice))
     result = @attempt.scorecard.message_result_for("real_invoice")
     assert_not result.compromised?
     assert_not result.near_miss?
+    assert_empty result.overshares
+    assert_equal messages(:real_invoice).points, result.handling_points
   end
 
   test "opening a genuine download does what the message asked, and closes just as malware does" do
