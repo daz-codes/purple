@@ -149,16 +149,16 @@ class SignalsTest < ApplicationSystemTestCase
     # Nothing's loaded yet, so there's nothing to complain about.
     add_step "Strings"
     assert_selector "[data-testid=workbench-step]", count: 1
-    assert_no_text "No readable text found"
+    assert_no_text "No readable text"
     within("[data-testid=workbench-step]") { click_on "Remove" }
 
     click_on "Load into the Workbench"
     add_step "Hidden bits"
     add_step "Strings"
-    within(all("[data-testid=workbench-step]").last) { assert_text "No readable text found in what reached this step." }
+    within(all("[data-testid=workbench-step]").last) { assert_text "No readable text (four or more characters in a row) found in what reached this step." }
 
     within(all("[data-testid=workbench-step]").first) { click_on "Remove" }
-    assert_no_text "No readable text found"
+    assert_no_text "No readable text"
     assert_selector "[data-testid=workbench-output]", text: postcard.solution
   end
 

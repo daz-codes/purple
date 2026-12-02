@@ -12,7 +12,7 @@ learning_summary: >
   message in those bits. Data can also ride along after the end of a file, ignored by viewers. Neither is
   encryption: once you know where to look, it's readable.
 hints:
-  - body: "Load a picture and add Hidden bits. The postcard's message isn't in its hidden bits, though."
+  - body: "Load a picture and add Hidden bits. The postcard's message isn't in its hidden bits, though: use Strings on the picture by itself."
     penalty_percent: 15
   - body: "The beach picture's hidden bits are Base64. Add From Base64 after Hidden bits."
     penalty_percent: 15
